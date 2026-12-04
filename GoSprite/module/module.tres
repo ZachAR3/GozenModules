@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="GoZenModule" format=3]
+
+[ext_resource type="Script" uid="uid://bxqfbvdauxheh" path="res://scripts/classes/modules/gozen_module_effect.gd" id="1_effect"]
+[ext_resource type="Script" uid="uid://dgyc50ducwiqn" path="res://scripts/classes/modules/gozen_module_panel.gd" id="2_panel"]
+[ext_resource type="Script" uid="uid://bupjtpen4yap5" path="res://scripts/classes/modules/gozen_module.gd" id="3_mod"]
+[ext_resource type="PackedScene" path="res://modules/gosprite/Scenes/AsepritePanel.tscn" id="4_panel_scene"]
+[ext_resource type="Script" uid="uid://c5dmnury61k0a" path="res://scripts/classes/modules/gozen_module_scene.gd" id="5_scene"]
+[ext_resource type="Script" uid="uid://bc60ffhh1gpmq" path="res://scripts/classes/modules/gozen_module_theme.gd" id="6_theme"]
+[ext_resource type="Script" uid="uid://iwug055y5eyg" path="res://scripts/classes/modules/gozen_module_transition.gd" id="7_trans"]
+[ext_resource type="Script" uid="uid://dhlfblonhwake" path="res://scripts/classes/modules/gozen_module_setting.gd" id="8_setting"]
+
+[sub_resource type="Resource" id="Resource_panel"]
+script = ExtResource("2_panel")
+scene = ExtResource("4_panel_scene")
+
+[sub_resource type="Resource" id="Resource_setting_filter"]
+script = ExtResource("8_setting")
+id = "default_filter_mode"
+name = "Default Filtering"
+description = "Default texture filtering mode for newly imported Aseprite files."
+default_value = 0
+options = {
+"Linear": 1,
+"Nearest (Pixel Art)": 0
+}
+
+[sub_resource type="Resource" id="Resource_setting_scale"]
+script = ExtResource("8_setting")
+id = "default_scale_mode"
+name = "Default Scale Mode"
+description = "Default scaling mode when rendering newly imported Aseprite files."
+default_value = 0
+options = {
+"Fill": 2,
+"Fit": 0,
+"Integer Fit": 1,
+"Original Size": 3
+}
+
+[sub_resource type="Resource" id="Resource_setting_popup"]
+script = ExtResource("8_setting")
+id = "auto_open_inspector"
+name = "Open Properties on Media Click"
+description = "Show Aseprite Import Properties in the right-side Effects panel when clicking an Aseprite file in the Media panel."
+default_value = true
+
+[resource]
+script = ExtResource("3_mod")
+name = "GoSprite"
+description = "Native Aseprite (.ase, .aseprite, sprite sheet .json/.aseprite-data, .fli/.flc) importer for GoZen with animation tag detection and per-clip / per-file import properties."
+author = "Zach"
+version = "1.0"
+settings = Array[ExtResource("8_setting")]([SubResource("Resource_setting_filter"), SubResource("Resource_setting_scale"), SubResource("Resource_setting_popup")])
+custom_panels = Array[ExtResource("2_panel")]([SubResource("Resource_panel")])

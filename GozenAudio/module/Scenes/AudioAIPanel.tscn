@@ -1,0 +1,486 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://modules/gozen_audio/Scripts/AudioAIPanel.gd" id="1_panel"]
+
+[node name="AudioAI" type="PanelContainer"]
+custom_minimum_size = Vector2(300, 220)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"box"
+script = ExtResource("1_panel")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderRow" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SourceSelector" type="OptionButton" parent="Margin/VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+tooltip_text = "Automatically follows the timeline clip you click, or choose a whole file from the Media Pool."
+
+[node name="RefreshButton" type="Button" parent="Margin/VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Refresh"
+
+[node name="Tabs" type="TabContainer" parent="Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="Transcribe" type="VBoxContainer" parent="Margin/VBox/Tabs"]
+layout_mode = 2
+theme_override_constants/separation = 6
+metadata/_tab_index = 0
+
+[node name="ModelRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Transcribe"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ModelSelector" type="OptionButton" parent="Margin/VBox/Tabs/Transcribe/ModelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LanguageEdit" type="LineEdit" parent="Margin/VBox/Tabs/Transcribe/ModelRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+placeholder_text = "en"
+tooltip_text = "ISO language code (e.g. en, es, ja) or 'auto' for multilingual models."
+
+[node name="TranscribeButton" type="Button" parent="Margin/VBox/Tabs/Transcribe/ModelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Transcribe"
+
+[node name="ModelDescLabel" type="Label" parent="Margin/VBox/Tabs/Transcribe"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Recommended: Best balance of transcription speed and accuracy."
+autowrap_mode = 3
+
+[node name="TranscriptList" type="ItemList" parent="Margin/VBox/Tabs/Transcribe"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+tooltip_text = "Double-click a line to seek the playhead to that timestamp. Select a line and click 'Cut Segment' to remove it from the clip."
+
+[node name="ActionsRow1" type="HBoxContainer" parent="Margin/VBox/Tabs/Transcribe"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AddSubsButton" type="Button" parent="Margin/VBox/Tabs/Transcribe/ActionsRow1"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Add Subtitles"
+tooltip_text = "Places timed Text clips onto a free timeline track."
+
+[node name="AddMarkersButton" type="Button" parent="Margin/VBox/Tabs/Transcribe/ActionsRow1"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Add Markers"
+tooltip_text = "Drops timeline markers at the start of each transcript segment."
+
+[node name="CutSegmentButton" type="Button" parent="Margin/VBox/Tabs/Transcribe/ActionsRow1"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Cut Segment"
+tooltip_text = "Splits and ripple-deletes the selected transcript line from the timeline clip."
+
+[node name="ActionsRow2" type="HBoxContainer" parent="Margin/VBox/Tabs/Transcribe"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ExportSrtButton" type="Button" parent="Margin/VBox/Tabs/Transcribe/ActionsRow2"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Export .SRT"
+
+[node name="CopyTextButton" type="Button" parent="Margin/VBox/Tabs/Transcribe/ActionsRow2"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Copy Text"
+
+[node name="Denoise & Split" type="ScrollContainer" parent="Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 1
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Denoise & Split"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="DenoiseTitle" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+text = "Voice Denoise (DeepFilterNet)"
+
+[node name="DenoiseModeSelector" type="OptionButton" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="DenoiseModeDesc" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Recommended: Uses GoZen's Audio Takeover (ATO) to swap the video's audio non-destructively."
+autowrap_mode = 3
+
+[node name="AttenRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AttenLabel" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox/AttenRow"]
+layout_mode = 2
+text = "Strength:"
+
+[node name="AttenSlider" type="HSlider" parent="Margin/VBox/Tabs/Denoise & Split/VBox/AttenRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 6.0
+max_value = 100.0
+step = 1.0
+value = 100.0
+tooltip_text = "Attenuation limit in dB. 100 dB = full removal; 12-20 dB = gentler, preserves natural room tone."
+
+[node name="AttenValueLabel" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox/AttenRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+horizontal_alignment = 2
+text = "Max (100 dB)"
+
+[node name="AttenHint" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Recommended: Max (100 dB) for fans/keyboards, or 15-25 dB for subtle cleanup."
+autowrap_mode = 3
+
+[node name="DenoiseButtons" type="HBoxContainer" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DenoiseButton" type="Button" parent="Margin/VBox/Tabs/Denoise & Split/VBox/DenoiseButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Denoise Audio"
+
+[node name="ResetAudioButton" type="Button" parent="Margin/VBox/Tabs/Denoise & Split/VBox/DenoiseButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "Reset Original"
+tooltip_text = "Restores the selected clip back to its raw original audio."
+
+[node name="Sep1" type="HSeparator" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+
+[node name="StemsTitle" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+text = "Stem Separation (Demucs)"
+
+[node name="StemModeSelector" type="OptionButton" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="StemModeDesc" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Recommended for YouTube/devlogs: Splits audio into Vocals + Instrumental."
+autowrap_mode = 3
+
+[node name="SplitStemsButton" type="Button" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Split Stems to Tracks"
+
+[node name="Sep2" type="HSeparator" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+
+[node name="SilenceTitle" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+text = "Silence Detector (Built-in, Offline)"
+
+[node name="SilenceHint" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Recommended: -35 dB threshold, 400 ms min silence, 80 ms padding to avoid clipped word edges."
+autowrap_mode = 3
+
+[node name="SilenceGrid" type="GridContainer" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+columns = 2
+
+[node name="DbLabel" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox/SilenceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Threshold (dB):"
+
+[node name="SilenceDbSpin" type="SpinBox" parent="Margin/VBox/Tabs/Denoise & Split/VBox/SilenceGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = -80.0
+max_value = -5.0
+step = 1.0
+value = -35.0
+tooltip_text = "Audio quieter than this dB level is treated as silence (-35 dB recommended)."
+
+[node name="MinMsLabel" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox/SilenceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Min Silence (ms):"
+
+[node name="SilenceMsSpin" type="SpinBox" parent="Margin/VBox/Tabs/Denoise & Split/VBox/SilenceGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 100.0
+max_value = 5000.0
+step = 50.0
+value = 400.0
+tooltip_text = "Only gaps longer than this duration are marked or cut."
+
+[node name="PadMsLabel" type="Label" parent="Margin/VBox/Tabs/Denoise & Split/VBox/SilenceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Padding (ms):"
+
+[node name="SilencePadSpin" type="SpinBox" parent="Margin/VBox/Tabs/Denoise & Split/VBox/SilenceGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 0.0
+max_value = 500.0
+step = 10.0
+value = 80.0
+tooltip_text = "Keeps this much buffer before/after speech so cuts don't clip breaths or consonants."
+
+[node name="SilenceButtons" type="HBoxContainer" parent="Margin/VBox/Tabs/Denoise & Split/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MarkSilenceButton" type="Button" parent="Margin/VBox/Tabs/Denoise & Split/VBox/SilenceButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Mark Silences"
+
+[node name="CutSilenceButton" type="Button" parent="Margin/VBox/Tabs/Denoise & Split/VBox/SilenceButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Cut Silences"
+
+[node name="Setup" type="ScrollContainer" parent="Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 2
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Setup"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="InfoLabel" type="Label" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.78, 0.78, 1)
+theme_override_font_sizes/font_size = 11
+text = "By default, GoZen Audio downloads its own self-contained binaries into user://gozen_audio/ and runs 100% locally."
+autowrap_mode = 3
+
+[node name="UseSystemBinsCheck" type="CheckButton" parent="Margin/VBox/Tabs/Setup/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Use system binaries (PATH)"
+tooltip_text = "Off (Recommended): Only use GoZen Audio's isolated binaries. On: Fall back to whisper-cli / deep-filter / demucs installed on your system PATH."
+
+[node name="Sep0" type="HSeparator" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+
+[node name="DFRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DFInfo" type="VBoxContainer" parent="Margin/VBox/Tabs/Setup/VBox/DFRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DFName" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/DFRow/DFInfo"]
+layout_mode = 2
+text = "DeepFilterNet — Voice Denoise (MIT / Apache-2.0)"
+
+[node name="DeepFilterStatus" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/DFRow/DFInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Checking..."
+autowrap_mode = 3
+
+[node name="DownloadDeepFilterButton" type="Button" parent="Margin/VBox/Tabs/Setup/VBox/DFRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Download"
+
+[node name="Sep1" type="HSeparator" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+
+[node name="WhisperBinRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WhisperBinInfo" type="VBoxContainer" parent="Margin/VBox/Tabs/Setup/VBox/WhisperBinRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="WhisperBinName" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/WhisperBinRow/WhisperBinInfo"]
+layout_mode = 2
+text = "whisper.cpp CLI — Transcription Engine (MIT)"
+
+[node name="WhisperBinStatus" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/WhisperBinRow/WhisperBinInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Checking..."
+autowrap_mode = 3
+
+[node name="DownloadWhisperBinButton" type="Button" parent="Margin/VBox/Tabs/Setup/VBox/WhisperBinRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Download"
+
+[node name="WhisperModelTitle" type="Label" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+text = "Whisper Model Weights (MIT)"
+
+[node name="SetupModelSelector" type="OptionButton" parent="Margin/VBox/Tabs/Setup/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SetupModelDesc" type="Label" parent="Margin/VBox/Tabs/Setup/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Recommended: Best balance of transcription speed and accuracy."
+autowrap_mode = 3
+
+[node name="WhisperModelRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WhisperModelStatus" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/WhisperModelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Checking..."
+
+[node name="DownloadModelButton" type="Button" parent="Margin/VBox/Tabs/Setup/VBox/WhisperModelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Download Model"
+
+[node name="Sep2" type="HSeparator" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+
+[node name="DemucsRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DemucsInfo" type="VBoxContainer" parent="Margin/VBox/Tabs/Setup/VBox/DemucsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DemucsName" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/DemucsRow/DemucsInfo"]
+layout_mode = 2
+text = "Demucs — Stem Splitter (MIT)"
+
+[node name="DemucsStatus" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/DemucsRow/DemucsInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Checking..."
+autowrap_mode = 3
+
+[node name="DownloadDemucsButton" type="Button" parent="Margin/VBox/Tabs/Setup/VBox/DemucsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Download"
+
+[node name="DemucsHint" type="Label" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.72, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Installs Demucs into an isolated user://gozen_audio/demucs/ folder without touching system Python."
+autowrap_mode = 3
+
+[node name="Sep3" type="HSeparator" parent="Margin/VBox/Tabs/Setup/VBox"]
+layout_mode = 2
+
+[node name="OpenFolderButton" type="Button" parent="Margin/VBox/Tabs/Setup/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Open Models Folder"
+
+[node name="Footer" type="VBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="StatusRow" type="HBoxContainer" parent="Margin/VBox/Footer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StatusLabel" type="Label" parent="Margin/VBox/Footer/StatusRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ready"
+text_overrun_behavior = 3
+
+[node name="CancelButton" type="Button" parent="Margin/VBox/Footer/StatusRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Cancel"
+
+[node name="ProgressBar" type="ProgressBar" parent="Margin/VBox/Footer"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+show_percentage = false

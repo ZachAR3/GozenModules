@@ -1,0 +1,106 @@
+[gd_resource type="Resource" script_class="GoZenModule" format=3]
+
+[ext_resource type="Script" uid="uid://bxqfbvdauxheh" path="res://scripts/classes/modules/gozen_module_effect.gd" id="1_effect"]
+[ext_resource type="Script" uid="uid://dgyc50ducwiqn" path="res://scripts/classes/modules/gozen_module_panel.gd" id="2_panel"]
+[ext_resource type="Script" uid="uid://bupjtpen4yap5" path="res://scripts/classes/modules/gozen_module.gd" id="3_mod"]
+[ext_resource type="PackedScene" path="res://modules/gozen_audio/Scenes/AudioAIPanel.tscn" id="4_panel_scene"]
+[ext_resource type="Script" uid="uid://c5dmnury61k0a" path="res://scripts/classes/modules/gozen_module_scene.gd" id="5_scene"]
+[ext_resource type="Script" uid="uid://bc60ffhh1gpmq" path="res://scripts/classes/modules/gozen_module_theme.gd" id="6_theme"]
+[ext_resource type="Script" uid="uid://iwug055y5eyg" path="res://scripts/classes/modules/gozen_module_transition.gd" id="7_trans"]
+[ext_resource type="Script" uid="uid://dhlfblonhwake" path="res://scripts/classes/modules/gozen_module_setting.gd" id="8_setting"]
+
+[sub_resource type="Resource" id="Resource_panel"]
+script = ExtResource("2_panel")
+scene = ExtResource("4_panel_scene")
+
+[sub_resource type="Resource" id="Resource_setting_autodock"]
+script = ExtResource("8_setting")
+id = "auto_dock_right"
+name = "Auto-Dock in Right Side Panel"
+description = "Automatically add the AudioAI tab next to Effects on the right side when GoZen opens."
+default_value = true
+
+[sub_resource type="Resource" id="Resource_setting_sysbins"]
+script = ExtResource("8_setting")
+id = "use_system_binaries"
+name = "Use System Binaries (PATH)"
+description = "Allow falling back to whisper-cli, deep-filter, or demucs on your system PATH instead of only GoZen Audio's isolated binaries."
+default_value = false
+
+[sub_resource type="Resource" id="Resource_setting_model"]
+script = ExtResource("8_setting")
+id = "default_whisper_model"
+name = "Default Transcription Model"
+description = "Default Whisper model selected in the Transcribe tab."
+default_value = "medium_en"
+options = {
+"Large (English)": "large_en",
+"Large (Multilingual)": "large",
+"Medium (English, Recommended)": "medium_en",
+"Medium (Multilingual)": "medium",
+"Small (English)": "small_en",
+"Small (Multilingual)": "small"
+}
+
+[sub_resource type="Resource" id="Resource_setting_lang"]
+script = ExtResource("8_setting")
+id = "default_language"
+name = "Default Language"
+description = "ISO-639-1 language code for Whisper (e.g. en, es, ja) or 'auto'."
+default_value = "en"
+
+[sub_resource type="Resource" id="Resource_setting_denoise_mode"]
+script = ExtResource("8_setting")
+id = "default_denoise_mode"
+name = "Default Denoise Apply Mode"
+description = "How denoised audio is applied back to the project."
+default_value = 0
+options = {
+"Add Synced Audio Track": 1,
+"Import to Media Pool Only": 2,
+"Replace Clip Audio (ATO, Recommended)": 0
+}
+
+[sub_resource type="Resource" id="Resource_setting_silence_db"]
+script = ExtResource("8_setting")
+id = "silence_threshold_db"
+name = "Default Silence Threshold (dB)"
+description = "RMS level below which audio is treated as silence."
+default_value = -35.0
+
+[sub_resource type="Resource" id="Resource_setting_silence_ms"]
+script = ExtResource("8_setting")
+id = "min_silence_ms"
+name = "Default Min Silence (ms)"
+description = "Minimum silence gap duration in milliseconds."
+default_value = 400
+
+[sub_resource type="Resource" id="Resource_setting_whisper_path"]
+script = ExtResource("8_setting")
+id = "custom_whisper_path"
+name = "Custom whisper.cpp Binary Path"
+description = "Optional absolute path to whisper-cli if not using the built-in downloader."
+default_value = ""
+
+[sub_resource type="Resource" id="Resource_setting_deepfilter_path"]
+script = ExtResource("8_setting")
+id = "custom_deepfilter_path"
+name = "Custom DeepFilterNet Binary Path"
+description = "Optional absolute path to deep-filter if not using the built-in downloader."
+default_value = ""
+
+[sub_resource type="Resource" id="Resource_setting_demucs_path"]
+script = ExtResource("8_setting")
+id = "custom_demucs_path"
+name = "Custom Demucs Binary Path"
+description = "Optional absolute path to demucs if not using the built-in downloader."
+default_value = ""
+
+[resource]
+script = ExtResource("3_mod")
+name = "GoZen Audio"
+description = "Local Audio AI suite for GoZen: Whisper transcription & subtitles, DeepFilterNet voice denoise, Demucs stem splitting, and offline silence removal."
+author = "Zach"
+version = "1.0"
+settings = Array[ExtResource("8_setting")]([SubResource("Resource_setting_autodock"), SubResource("Resource_setting_sysbins"), SubResource("Resource_setting_model"), SubResource("Resource_setting_lang"), SubResource("Resource_setting_denoise_mode"), SubResource("Resource_setting_silence_db"), SubResource("Resource_setting_silence_ms"), SubResource("Resource_setting_whisper_path"), SubResource("Resource_setting_deepfilter_path"), SubResource("Resource_setting_demucs_path")])
+custom_panels = Array[ExtResource("2_panel")]([SubResource("Resource_panel")])

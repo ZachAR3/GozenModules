@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="GoZenModule" format=3]
+
+[ext_resource type="Script" uid="uid://dgyc50ducwiqn" path="res://scripts/classes/modules/gozen_module_panel.gd" id="1_panel"]
+[ext_resource type="Script" uid="uid://bupjtpen4yap5" path="res://scripts/classes/modules/gozen_module.gd" id="2_mod"]
+[ext_resource type="PackedScene" path="res://modules/gozen_dev/Scenes/DevSuitePanel.tscn" id="3_panel_scene"]
+[ext_resource type="Script" uid="uid://dhlfblonhwake" path="res://scripts/classes/modules/gozen_module_setting.gd" id="4_setting"]
+
+[sub_resource type="Resource" id="Resource_panel"]
+script = ExtResource("1_panel")
+scene = ExtResource("3_panel_scene")
+
+[sub_resource type="Resource" id="Resource_auto_dock"]
+script = ExtResource("4_setting")
+id = "auto_dock_right"
+name = "Auto-Dock in Right Panel"
+description = "Automatically dock the GoZen Dev panel next to Effects on startup."
+default_value = true
+
+[sub_resource type="Resource" id="Resource_default_theme"]
+script = ExtResource("4_setting")
+id = "default_theme"
+name = "Default Color Theme"
+description = "Default syntax and diagram color palette for new GoZen Dev clips."
+default_value = 0
+options = {
+"VS Code Dark+ (Recommended)": 0,
+"Catppuccin Mocha": 1,
+"Dracula": 2,
+"Monokai": 3,
+"Solarized Light": 4
+}
+
+[sub_resource type="Resource" id="Resource_default_duration"]
+script = ExtResource("4_setting")
+id = "default_duration_sec"
+name = "Default Clip Duration (s)"
+description = "Default length in seconds for newly created GoZen Dev clips."
+default_value = 5.0
+
+[resource]
+script = ExtResource("2_mod")
+name = "GoZen Dev"
+description = "Game dev, programming, CS, and math visualizers for GoZen: animated code & diffs, 2D function/vector plots, sorting & pathfinding algorithms, and game dev HUD overlays."
+author = "Zach"
+version = "1.0"
+settings = Array[ExtResource("4_setting")]([SubResource("Resource_auto_dock"), SubResource("Resource_default_theme"), SubResource("Resource_default_duration")])
+custom_panels = Array[ExtResource("1_panel")]([SubResource("Resource_panel")])

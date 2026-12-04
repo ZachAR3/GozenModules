@@ -1,0 +1,294 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://modules/gosprite/Scripts/AsepriteProperties.gd" id="1_widget"]
+
+[node name="AsepriteProperties" type="VBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+script = ExtResource("1_widget")
+
+[node name="EmptyLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+text = "Select an Aseprite file in the Media panel to edit its import properties."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="ContentScroll" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ContentVBox" type="VBoxContainer" parent="ContentScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "sprite.aseprite"
+text_overrun_behavior = 3
+
+[node name="MetaLabel" type="Label" parent="ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+modulate = Color(0.75, 0.78, 0.85, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "32x32 | 4 frames"
+autowrap_mode = 3
+
+[node name="PreviewContainer" type="PanelContainer" parent="ContentScroll/ContentVBox"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+
+[node name="PreviewBg" type="ColorRect" parent="ContentScroll/ContentVBox/PreviewContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+color = Color(0.11, 0.11, 0.13, 1)
+
+[node name="PreviewRect" type="TextureRect" parent="ContentScroll/ContentVBox/PreviewContainer"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PreviewControls" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="PlayButton" type="Button" parent="ContentScroll/ContentVBox/PreviewControls"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Pause"
+
+[node name="FrameLabel" type="Label" parent="ContentScroll/ContentVBox/PreviewControls"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Frame 1 / 1"
+horizontal_alignment = 2
+
+[node name="Sep1" type="HSeparator" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="SingleFrameCheck" type="CheckBox" parent="ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Use Single Frame"
+
+[node name="SingleFrameRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ContentScroll/ContentVBox/SingleFrameRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+text = "Frame Index"
+
+[node name="SingleFrameSpin" type="SpinBox" parent="ContentScroll/ContentVBox/SingleFrameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 0.0
+step = 1.0
+value = 0.0
+
+[node name="TagRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ContentScroll/ContentVBox/TagRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+text = "Animation Tag"
+
+[node name="TagOption" type="OptionButton" parent="ContentScroll/ContentVBox/TagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DirectionRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ContentScroll/ContentVBox/DirectionRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+text = "Direction"
+
+[node name="DirectionOption" type="OptionButton" parent="ContentScroll/ContentVBox/DirectionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LoopRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ContentScroll/ContentVBox/LoopRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+text = "Loop Mode"
+
+[node name="LoopOption" type="OptionButton" parent="ContentScroll/ContentVBox/LoopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SpeedRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ContentScroll/ContentVBox/SpeedRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+text = "Speed"
+
+[node name="SpeedSpin" type="SpinBox" parent="ContentScroll/ContentVBox/SpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.05
+max_value = 10.0
+step = 0.05
+value = 1.0
+suffix = "x"
+
+[node name="FilterRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ContentScroll/ContentVBox/FilterRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+text = "Filtering"
+
+[node name="FilterOption" type="OptionButton" parent="ContentScroll/ContentVBox/FilterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ScaleModeRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ContentScroll/ContentVBox/ScaleModeRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+text = "Scale Mode"
+
+[node name="ScaleModeOption" type="OptionButton" parent="ContentScroll/ContentVBox/ScaleModeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ScaleMultRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ContentScroll/ContentVBox/ScaleMultRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+text = "Scale Multiplier"
+
+[node name="ScaleMultSpin" type="SpinBox" parent="ContentScroll/ContentVBox/ScaleMultRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.1
+max_value = 20.0
+step = 0.1
+value = 1.0
+suffix = "x"
+
+[node name="BgRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ContentScroll/ContentVBox/BgRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+text = "Background"
+
+[node name="BgModeOption" type="OptionButton" parent="ContentScroll/ContentVBox/BgRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BgColorPicker" type="ColorPickerButton" parent="ContentScroll/ContentVBox/BgRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(42, 0)
+layout_mode = 2
+
+[node name="SliceRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ContentScroll/ContentVBox/SliceRow"]
+custom_minimum_size = Vector2(115, 0)
+layout_mode = 2
+text = "Slice Crop"
+
+[node name="SliceOption" type="OptionButton" parent="ContentScroll/ContentVBox/SliceRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LayersSection" type="VBoxContainer" parent="ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SepLayers" type="HSeparator" parent="ContentScroll/ContentVBox/LayersSection"]
+layout_mode = 2
+
+[node name="LayersHeader" type="Label" parent="ContentScroll/ContentVBox/LayersSection"]
+layout_mode = 2
+text = "Layers"
+
+[node name="IncludeHiddenCheck" type="CheckBox" parent="ContentScroll/ContentVBox/LayersSection"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Include Hidden Layers"
+
+[node name="LayersList" type="VBoxContainer" parent="ContentScroll/ContentVBox/LayersSection"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SepActions" type="HSeparator" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="ApplyClipsButton" type="Button" parent="ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Apply Duration to Timeline Clips"
+
+[node name="SplitTagsButton" type="Button" parent="ContentScroll/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Split Tags into Media Items"
+
+[node name="BottomRow" type="HBoxContainer" parent="ContentScroll/ContentVBox"]
+layout_mode = 2
+
+[node name="ReloadButton" type="Button" parent="ContentScroll/ContentVBox/BottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reload from Disk"
+
+[node name="ResetButton" type="Button" parent="ContentScroll/ContentVBox/BottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reset Defaults"

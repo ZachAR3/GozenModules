@@ -1,0 +1,50 @@
+# GoZen Modules
+
+A collection of custom modules for [GoZen](https://github.com/VoylinsGamedevJourney/gozen).
+
+## Included Modules
+
+| Module | Binary | Description |
+| --- | --- | --- |
+| [**GoSprite**](GoSprite/README.md) | `gosprite.gzmodule` | Native Aseprite (`.ase`, `.aseprite`, `.fli`/`.flc`, sprite sheet `.json`) importer with animation tags and per-clip properties. |
+| [**GoZen Audio**](GozenAudio/README.md) | `gozen_audio.gzmodule` | Local Audio AI suite: Whisper transcription & subtitles, DeepFilterNet voice denoise, Demucs stem splitting, and offline silence removal. |
+| [**GoZen Dev**](GozenDev/README.md) | `gozen_dev.gzmodule` | Data-driven code & diff animator, 2D function/vector/matrix plots, node graphs, memory/grid diagrams, 2D shape canvas, and charts. |
+
+## Screenshots
+
+### GoSprite
+![GoSprite Import Properties](GoSprite/screenshots/media_import_properties.png)
+
+### GoZen Audio
+![GoZen Audio Transcribe](GozenAudio/screenshots/transcribe_panel.png)
+![GoZen Audio Denoise & Split](GozenAudio/screenshots/denoise_split_panel.png)
+
+### GoZen Dev
+![GoZen Dev Code & Diff](GozenDev/screenshots/code_diff_panel.png)
+![GoZen Dev Math Plot](GozenDev/screenshots/math_plot_panel.png)
+![GoZen Dev Diagrams](GozenDev/screenshots/diagrams_memory_panel.png)
+![GoZen Dev 2D Canvas](GozenDev/screenshots/overlays_canvas_panel.png)
+
+## Installation
+
+1. Download the `.gzmodule` file(s) you want from the [latest release](https://github.com/ZachAR3/GozenModules/releases/latest).
+2. In GoZen, go to **Preferences → Module Manager** and install each `.gzmodule` (or copy them into `~/.config/gozen/modules/`).
+3. Restart GoZen.
+
+## Building from Source
+
+Pack all 3 modules into `build/`:
+
+```bash
+godot --headless --script export_all.gd
+```
+
+Or pack an individual module from its folder:
+
+```bash
+cd GozenDev && godot --headless --script export_module.gd
+```
+
+## License
+
+MIT License. See individual module READMEs for third-party tool licenses.
