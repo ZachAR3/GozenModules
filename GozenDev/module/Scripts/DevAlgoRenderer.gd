@@ -85,9 +85,9 @@ static func _draw_node_graph(
 			continue
 		var label : String = ""
 		if line.contains(":"):
-			var lp : PackedStringArray = line.split(":", false, 1)
+			var lp : PackedStringArray = line.split(":", true, 1)
 			line = lp[0].strip_edges()
-			label = lp[1].strip_edges()
+			label = lp[1].strip_edges() if lp.size() > 1 else ""
 		var ep : PackedStringArray = line.split("->", false, 1)
 		if ep.size() < 2:
 			continue

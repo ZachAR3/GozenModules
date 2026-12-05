@@ -14,6 +14,7 @@ var _settings : AsepriteSettings = null
 var _textures : Array[ImageTexture] = []
 var _sequence : Array[Dictionary] = []
 
+var _runtime : Node = null
 var _updating := false
 var _playing := true
 var _embedded := false
@@ -69,11 +70,10 @@ func _ready() -> void:
 		set_embedded_mode(true)
 	clear_file()
 
-	if AsepriteRuntime.instance != null:
-		AsepriteRuntime.instance.file_updated.connect(func(fid : int) -> void:
-			if fid == _file_id: load_file(fid))
-		AsepriteRuntime.instance.files_changed.connect(func() -> void:
-			if _file_id != -1 && !FileLogic.has(_file_id): clear_file())
+	# Runtime may be added deferred
+	_connect_runtime()
+	if _runtime == null:
+		_connect_runtime.call_deferred()
 
 
 func _process(delta : float) -> void:
@@ -112,6 +112,7 @@ func set_embedded_mode(embedded : bool) -> void:
 
 
 func load_file(file_id : int) -> void:
+	_connect_runtime()
 	_file_id = file_id
 	if AsepriteRuntime.instance == null || !FileLogic.has(file_id):
 		clear_file()
@@ -133,8 +134,9 @@ func clear_file() -> void:
 	_file_id = -1
 	_doc = null
 	_settings = null
-	_textures.clear()
-	_sequence.clear()
+	# Rebind, the arrays are shared with the runtime cache
+	_textures = []
+	_sequence = []
 	_empty_label.visible = !_embedded
 	_content_scroll.visible = false
 	if _embedded:
@@ -142,6 +144,25 @@ func clear_file() -> void:
 
 
 # Internal functions
+
+func _connect_runtime() -> void:
+	var rt : Node = AsepriteRuntime.instance
+	if rt == null || !is_instance_valid(rt) || rt == _runtime:
+		return
+	_runtime = rt
+	rt.file_updated.connect(_on_runtime_file_updated)
+	rt.files_changed.connect(_on_runtime_files_changed)
+
+
+func _on_runtime_file_updated(fid : int) -> void:
+	if fid == _file_id:
+		load_file(fid)
+
+
+func _on_runtime_files_changed() -> void:
+	if _file_id != -1 && !FileLogic.has(_file_id):
+		clear_file()
+
 
 func _fill_option(opt : OptionButton, labels : Array[String]) -> void:
 	opt.clear()
@@ -257,8 +278,9 @@ func _populate_ui() -> void:
 	for i : int in _doc.layers.size():
 		var layer : Dictionary = _doc.layers[i]
 		var cb := CheckBox.new()
-		cb.text = "  ".repeat(int(layer.get("child_level", 0))) + ("[Group] " if int(layer.get("type", 0)) == 1 else "") + str(layer.get("name", "Layer %d" % i))
-		cb.button_pressed = bool(_settings.layer_visibility.get(i, _settings.include_hidden_layers || bool(layer.get("visible", true))))
+		var is_ref : bool = _doc.is_reference_layer(i)
+		cb.text = "  ".repeat(int(layer.get("child_level", 0))) + ("[Group] " if int(layer.get("type", 0)) == 1 else "") + ("[Reference] " if is_ref else "") + str(layer.get("name", "Layer %d" % i))
+		cb.button_pressed = bool(_settings.layer_visibility.get(i, !is_ref && (_settings.include_hidden_layers || bool(layer.get("visible", true)))))
 		cb.toggled.connect(func(v : bool) -> void:
 			if _updating || _settings == null: return
 			_settings.layer_visibility[i] = v

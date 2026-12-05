@@ -81,12 +81,7 @@ static func ensure_initialized() -> void:
 
 
 func get_setting(setting_id : String, default_val : Variant) -> Variant:
-	for module : GoZenModule in ModuleManager.loaded_gozen_modules:
-		if module.resource_path.get_base_dir().get_file() == MODULE_FOLDER:
-			for s : GoZenModuleSetting in module.settings:
-				if s.id == setting_id:
-					return Settings.get_module_setting(module.name, setting_id, default_val)
-	return default_val
+	return Settings.get_module_setting(MODULE_FOLDER, setting_id, default_val)
 
 
 func is_dev_file(file : FileData) -> bool:
@@ -333,6 +328,9 @@ func _configs_file_path(project_path : String = "") -> String:
 
 
 func _save_project_configs() -> void:
+	# Configs still belong to the previous project while loading
+	if !Project.is_loaded:
+		return
 	var current_path : String = Project.get_project_path()
 	var by_id : Dictionary = {}
 	var by_path : Dictionary = {}

@@ -192,15 +192,21 @@ func apply_duration_to_clips(file_id : int) -> int:
 	if file == null:
 		return 0
 
+	var target : int = maxi(1, file.duration)
 	var requests : Array[RequestClipResize] = []
 	for clip : ClipData in ClipLogic.clips.values():
-		if clip.file == file_id:
-			var req := RequestClipResize.new()
-			req.clip_id = clip.id
-			req.new_start = clip.start
-			req.new_begin = clip.begin
-			req.new_duration = maxi(1, file.duration)
-			requests.append(req)
+		if clip.file != file_id:
+			continue
+		# Don't grow into the next clip
+		var free_end : int = TrackLogic.get_free_region(clip.track, clip.start, [clip.id]).y
+		var new_duration : int = target if free_end < 0 else mini(target, free_end - clip.start)
+		if new_duration < 1 || new_duration == clip.duration:
+			continue
+		var req := RequestClipResize.new()
+		req.clip = clip
+		req.from_end = true
+		req.resize_amount = new_duration - clip.duration
+		requests.append(req)
 	if !requests.is_empty():
 		ClipLogic.resize(requests)
 	return requests.size()
@@ -508,6 +514,9 @@ func _settings_file_path(project_path : String = "") -> String:
 
 
 func _save_project_settings() -> void:
+	# Settings still belong to the previous project while loading
+	if !Project.is_loaded:
+		return
 	var current_path : String = Project.get_project_path()
 	var files_dict : Dictionary = {}
 	var paths_dict : Dictionary = {}

@@ -72,6 +72,8 @@ func run_transcribe(
 		_finish_job("transcribe", true, {
 			"segments": segments,
 			"clip_offset_sec": float(src["clip_offset_sec"]),
+			"clip_id": int(src.get("clip_id", -1)),
+			"speed": float(src.get("speed", 1.0)),
 		})
 	)
 
@@ -151,13 +153,14 @@ func run_stem_split(
 			args.append("vocals")
 		args.append(input_wav)
 
+		var run_started : int = int(Time.get_unix_time_from_system())
 		var output : Array = []
 		var exit_code : int = OS.execute(demucs_bin, args, output, true)
 		if exit_code != 0:
 			_finish_job("stems", false, { "error": _format_cli_error("Demucs", output, exit_code) })
 			return
 
-		var stem_files : Array[String] = _collect_wavs_recursive(output_dir, stem_base)
+		var stem_files : Array[String] = _collect_stem_wavs(output_dir, stem_base, run_started)
 		if stem_files.is_empty():
 			_finish_job("stems", false, { "error": "Demucs finished but no output WAV stems were found." })
 			return
@@ -204,7 +207,11 @@ static func format_srt(segments : Array[Dictionary]) -> String:
 	return "\n".join(lines)
 
 
-static func add_subtitles_to_timeline(segments : Array[Dictionary], base_frame : int, font_size : int = 56) -> int:
+static func source_sec_to_frames(sec : float, speed : float, fps : float) -> int:
+	return int(round((sec / (speed if speed > 0.0 else 1.0)) * fps))
+
+
+static func add_subtitles_to_timeline(segments : Array[Dictionary], base_frame : int, speed : float = 1.0, font_size : int = 56) -> int:
 	if segments.is_empty():
 		return 0
 
@@ -216,8 +223,8 @@ static func add_subtitles_to_timeline(segments : Array[Dictionary], base_frame :
 		var text_str : String = str(seg.get("text", "")).strip_edges()
 		if text_str.is_empty(): continue
 
-		var start_frame : int = base_frame + int(round((float(seg["start_ms"]) / 1000.0) * fps))
-		var end_frame : int = base_frame + int(round((float(seg["end_ms"]) / 1000.0) * fps))
+		var start_frame : int = base_frame + source_sec_to_frames(float(seg["start_ms"]) / 1000.0, speed, fps)
+		var end_frame : int = base_frame + source_sec_to_frames(float(seg["end_ms"]) / 1000.0, speed, fps)
 		var dur_frames : int = maxi(1, end_frame - start_frame)
 
 		var file_data : FileData = FileLogic._create_file("temp://text")
@@ -249,13 +256,13 @@ static func add_subtitles_to_timeline(segments : Array[Dictionary], base_frame :
 	return requests.size()
 
 
-static func add_segments_as_markers(segments : Array[Dictionary], base_frame : int, marker_type : int = 0) -> int:
+static func add_segments_as_markers(segments : Array[Dictionary], base_frame : int, marker_type : int = 0, speed : float = 1.0) -> int:
 	var fps : float = Project.data.framerate
 	var count : int = 0
 	for seg : Dictionary in segments:
 		var text_str : String = str(seg.get("text", "")).strip_edges()
 		if text_str.is_empty(): continue
-		var frame_nr : int = base_frame + int(round((float(seg["start_ms"]) / 1000.0) * fps))
+		var frame_nr : int = base_frame + source_sec_to_frames(float(seg["start_ms"]) / 1000.0, speed, fps)
 		MarkerLogic.add(frame_nr, text_str.left(60), marker_type)
 		count += 1
 	return count
@@ -268,8 +275,8 @@ static func cut_time_ranges_from_clip(clip : ClipData, ranges_sec : Array[Dictio
 	var fps : float = Project.data.framerate
 	var local_ranges : Array[Vector2i] = []
 	for r : Dictionary in ranges_sec:
-		var start_f : int = clampi(int(round(float(r["start_sec"]) * fps)), 0, clip.duration)
-		var end_f : int = clampi(int(round(float(r["end_sec"]) * fps)), 0, clip.duration)
+		var start_f : int = clampi(source_sec_to_frames(float(r["start_sec"]), clip.speed, fps), 0, clip.duration)
+		var end_f : int = clampi(source_sec_to_frames(float(r["end_sec"]), clip.speed, fps), 0, clip.duration)
 		if end_f - start_f >= 2:
 			local_ranges.append(Vector2i(start_f, end_f))
 
@@ -330,15 +337,20 @@ static func apply_generated_audio(wav_paths : Array[String], apply_mode : int, s
 				FileLogic.apply_replace_audio(src_file, files[0], 0.0)
 				return
 
-	# Place each audio file on its own empty track aligned to source clip start
+	# Place each audio file on its own free track aligned to source clip start
 	var start_frame : int = int(src.get("clip_start_frame", 0))
-	var base_track : int = _find_empty_track()
+	var fps_place : float = Project.data.framerate if Project.data != null else 30.0
+	var fallback_frames : int = maxi(1, int(round(float(src.get("duration_sec", 0.0)) * fps_place)))
+	var used_tracks : Array[int] = []
 	var requests : Array[RequestClipAdd] = []
 	for i : int in files.size():
+		var dur : int = files[i].duration if files[i].duration > 0 else fallback_frames
+		var track : int = _find_free_track(start_frame, dur, used_tracks)
+		used_tracks.append(track)
 		var req := RequestClipAdd.new()
 		req.file = files[i]
 		req.type = Type.AUDIO
-		req.track = base_track + i
+		req.track = track
 		req.frame = start_frame
 		requests.append(req)
 
@@ -413,6 +425,14 @@ func _make_job_dir(prefix : String) -> String:
 	return path
 
 
+static func _find_free_track(start_frame : int, duration : int, reserved : Array[int] = []) -> int:
+	var end_frame : int = start_frame + maxi(1, duration)
+	var t : int = 0
+	while t in reserved || (t < TrackLogic.track_clips.size() && !TrackLogic.get_clips_in_range(t, start_frame, end_frame).is_empty()):
+		t += 1
+	return t
+
+
 static func _find_empty_track() -> int:
 	for i : int in TrackLogic.track_clips.size():
 		if TrackLogic.track_clips[i].clips.is_empty():
@@ -477,23 +497,16 @@ static func _ms_to_srt_time(total_ms : int) -> String:
 	return "%02d:%02d:%02d,%03d" % [total_sec / 3600, (total_sec / 60) % 60, total_sec % 60, clamped % 1000]
 
 
-static func _collect_wavs_recursive(root_dir : String, stem_filter : String) -> Array[String]:
+# Only this run's WAVs from Demucs' <model>/<stem_base>/ folder
+static func _collect_stem_wavs(root_dir : String, stem_base : String, min_mtime : int) -> Array[String]:
 	var found : Array[String] = []
-	var stack : Array[String] = [root_dir]
-	while !stack.is_empty():
-		var cur : String = stack.pop_back()
-		var dir : DirAccess = DirAccess.open(cur)
-		if dir == null: continue
-		dir.list_dir_begin()
-		var entry : String = dir.get_next()
-		while entry != "":
-			if !entry.begins_with("."):
-				var full : String = cur.path_join(entry)
-				if dir.current_is_dir():
-					stack.append(full)
-				elif entry.to_lower().ends_with(".wav") && (stem_filter.is_empty() || full.contains(stem_filter)):
-					found.append(full)
-			entry = dir.get_next()
-		dir.list_dir_end()
+	for model_dir : String in DirAccess.get_directories_at(root_dir):
+		var stem_dir : String = root_dir.path_join(model_dir).path_join(stem_base)
+		if !DirAccess.dir_exists_absolute(stem_dir):
+			continue
+		for fname : String in DirAccess.get_files_at(stem_dir):
+			var full : String = stem_dir.path_join(fname)
+			if fname.to_lower().ends_with(".wav") && FileAccess.get_modified_time(full) >= min_mtime:
+				found.append(full)
 	found.sort()
 	return found

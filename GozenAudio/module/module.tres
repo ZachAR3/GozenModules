@@ -34,12 +34,12 @@ name = "Default Transcription Model"
 description = "Default Whisper model selected in the Transcribe tab."
 default_value = "medium_en"
 options = {
-"Large (English)": "large_en",
-"Large (Multilingual)": "large",
-"Medium (English, Recommended)": "medium_en",
-"Medium (Multilingual)": "medium",
-"Small (English)": "small_en",
-"Small (Multilingual)": "small"
+"Small (English, Most Accurate)": "large_en",
+"Small (Multilingual, Most Accurate)": "large",
+"Base (English, Recommended)": "medium_en",
+"Base (Multilingual)": "medium",
+"Tiny (English, Fastest)": "small_en",
+"Tiny (Multilingual, Fastest)": "small"
 }
 
 [sub_resource type="Resource" id="Resource_setting_lang"]

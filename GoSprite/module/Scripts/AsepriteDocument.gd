@@ -132,6 +132,10 @@ func composite_frame(frame_index : int, layer_overrides : Dictionary = {}, inclu
 	return canvas
 
 
+func is_reference_layer(index : int) -> bool:
+	return index >= 0 && index < layers.size() && bool(layers[index].get("is_reference", false))
+
+
 # Internal compositing helpers
 
 func _layer_visibility_map(overrides : Dictionary, include_hidden : bool) -> Dictionary:
@@ -144,7 +148,8 @@ func _layer_visibility_map(overrides : Dictionary, include_hidden : bool) -> Dic
 		while !group_stack.is_empty() && int(group_stack.back()["level"]) >= level:
 			group_stack.pop_back()
 
-		var vis : bool = include_hidden || bool(layer.get("visible", true))
+		# Reference layers are hidden unless toggled on
+		var vis : bool = !is_reference_layer(i) && (include_hidden || bool(layer.get("visible", true)))
 		if overrides.has(i) || overrides.has(str(i)):
 			vis = bool(overrides.get(i, overrides.get(str(i), vis)))
 

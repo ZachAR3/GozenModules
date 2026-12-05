@@ -16,39 +16,40 @@ const DEEPFILTER_RELEASE_API : String = "https://api.github.com/repos/Rikorose/D
 const WHISPER_RELEASES_API : String = "https://api.github.com/repos/ggml-org/whisper.cpp/releases?per_page=10"
 const UV_RELEASE_API : String = "https://api.github.com/repos/astral-sh/uv/releases/latest"
 
+# Keys are saved in settings, keep them stable
 const WHISPER_MODELS : Dictionary = {
 	"medium_en": {
-		"label": "Medium — English, ~142 MB (Recommended)",
+		"label": "Base — English, ~142 MB (Recommended)",
 		"description": "Recommended: Best balance of speed and accuracy for English voiceovers.",
 		"filename": "ggml-base.en.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin",
 	},
 	"small_en": {
-		"label": "Small — English, ~75 MB (Fastest)",
+		"label": "Tiny — English, ~75 MB (Fastest)",
 		"description": "Fastest and smallest model. Good for quick drafts or slower CPUs, lower accuracy.",
 		"filename": "ggml-tiny.en.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin",
 	},
 	"large_en": {
-		"label": "Large — English, ~466 MB (Most Accurate)",
+		"label": "Small — English, ~466 MB (Most Accurate)",
 		"description": "Best English accuracy for technical terms (code/math/game dev), slower on CPU.",
 		"filename": "ggml-small.en.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin",
 	},
 	"medium": {
-		"label": "Medium — Multilingual, ~142 MB",
+		"label": "Base — Multilingual, ~142 MB",
 		"description": "Balanced speed and accuracy for non-English audio (set language to 'auto').",
 		"filename": "ggml-base.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
 	},
 	"small": {
-		"label": "Small — Multilingual, ~75 MB (Fastest)",
+		"label": "Tiny — Multilingual, ~75 MB (Fastest)",
 		"description": "Fastest multilingual model with lower accuracy.",
 		"filename": "ggml-tiny.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin",
 	},
 	"large": {
-		"label": "Large — Multilingual, ~466 MB (Most Accurate)",
+		"label": "Small — Multilingual, ~466 MB (Most Accurate)",
 		"description": "Highest multilingual accuracy, slower on CPU.",
 		"filename": "ggml-small.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",
@@ -75,6 +76,8 @@ var _install_thread : Thread = null
 var _active_download : String = ""
 var _active_target_path : String = ""
 var _active_post_action : String = ""
+var _download_gen : int = 0
+var _meta_handler : Callable = Callable()
 
 
 # Godot functions
@@ -128,6 +131,8 @@ func cancel_download() -> void:
 	if _active_download.is_empty():
 		return
 	var cancelled : String = _active_download
+	_download_gen += 1
+	_disconnect_meta_handler()
 	_http.cancel_request()
 	_meta_http.cancel_request()
 	_poll_timer.stop()
@@ -239,9 +244,16 @@ func _begin_download(label : String) -> bool:
 		NotificationManager.warning("GoZen Audio: A download is already in progress.")
 		return false
 	ensure_dirs()
+	_download_gen += 1
 	_active_download = label
 	download_started.emit(label)
 	return true
+
+
+func _disconnect_meta_handler() -> void:
+	if _meta_handler.is_valid() && _meta_http.request_completed.is_connected(_meta_handler):
+		_meta_http.request_completed.disconnect(_meta_handler)
+	_meta_handler = Callable()
 
 
 func _clear_download_state() -> void:
@@ -275,7 +287,11 @@ func _resolve_github_release(
 		"Accept: application/vnd.github+json",
 	])
 
+	var gen : int = _download_gen
 	var on_meta : Callable = func(result : int, code : int, _resp_headers : PackedStringArray, body : PackedByteArray) -> void:
+		if gen != _download_gen:
+			return
+		_meta_handler = Callable()
 		if result != HTTPRequest.RESULT_SUCCESS || code < 200 || code >= 300:
 			_fail_download("GitHub release lookup failed (HTTP %d)." % code)
 			return
@@ -308,9 +324,12 @@ func _resolve_github_release(
 		var target_dir : String = CACHE_DIR if is_archive else BIN_DIR
 		_start_file_download(str(asset_info["url"]), ProjectSettings.globalize_path(target_dir.path_join(target_name)), post_action)
 
+	_disconnect_meta_handler()
+	_meta_handler = on_meta
 	_meta_http.request_completed.connect(on_meta, CONNECT_ONE_SHOT)
 	var err : Error = _meta_http.request(api_url, headers)
 	if err != OK:
+		_disconnect_meta_handler()
 		_fail_download("Could not start HTTP request (error %d)." % err)
 
 
@@ -424,8 +443,13 @@ func _extract_zip_flat(zip_path : String, dest_dir : String) -> bool:
 
 
 func _run_uv_demucs_install(uv_bin : String) -> void:
-	if _install_thread != null && _install_thread.is_started():
-		_install_thread.wait_to_finish()
+	if _install_thread != null:
+		if _install_thread.is_alive():
+			_fail_download("A previous Demucs install is still finishing in the background. Try again in a minute.")
+			return
+		if _install_thread.is_started():
+			_install_thread.wait_to_finish()
+		_install_thread = null
 
 	var root : String = ProjectSettings.globalize_path(DEMUCS_DIR)
 	var tools_dir : String = root.path_join("tools")
@@ -437,6 +461,7 @@ func _run_uv_demucs_install(uv_bin : String) -> void:
 
 	download_status.emit("Installing isolated Demucs environment (first install takes ~1-2 min)...")
 
+	var gen : int = _download_gen
 	_install_thread = Thread.new()
 	_install_thread.start(func() -> void:
 		var out : Array = []
@@ -464,11 +489,15 @@ func _run_uv_demucs_install(uv_bin : String) -> void:
 		if exit_code != 0:
 			var detail : String = str(out[0]).strip_edges() if !out.is_empty() else "exit code %d" % exit_code
 			err_text = "Demucs install failed: %s" % detail.right(260)
-		_on_demucs_install_done.call_deferred(exit_code == 0, err_text)
+		_on_demucs_install_done.call_deferred(gen, exit_code == 0, err_text)
 	)
 
 
-func _on_demucs_install_done(success : bool, err_text : String) -> void:
+func _on_demucs_install_done(gen : int, success : bool, err_text : String) -> void:
+	if gen != _download_gen:
+		status_changed.emit()
+		return
+
 	if _install_thread != null && _install_thread.is_started():
 		_install_thread.wait_to_finish()
 	_install_thread = null
@@ -513,6 +542,8 @@ func _on_poll_progress() -> void:
 
 
 func _on_download_completed(result : int, response_code : int, _headers : PackedStringArray, _body : PackedByteArray) -> void:
+	if _active_target_path.is_empty():
+		return
 	_poll_timer.stop()
 	var target_path : String = _active_target_path
 	var post_action : String = _active_post_action

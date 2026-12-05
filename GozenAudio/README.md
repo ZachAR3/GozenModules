@@ -24,7 +24,7 @@ This outputs `gozen_audio.gzmodule` in the repo root.
 
 1. **One-click setup:** Open the **Setup** tab in **AudioAI** and click **Download** on the tools you want (`DeepFilterNet`, `whisper.cpp CLI`, a Whisper model, and/or `Demucs`). Everything installs into an isolated `user://gozen_audio/` folder without touching system packages (toggle **Use system binaries (PATH)** if you prefer system installs).
 2. **Select a clip:** Click any video or audio clip on the timeline — **AudioAI** tracks your selected clip automatically (or pick a whole file from the top dropdown).
-3. **Transcribe:** Pick **Small**, **Medium (Recommended)**, or **Large** and click **Transcribe**. Double-click any line to seek the playhead, or click **Add Subtitles**, **Add Markers**, **Cut Segment**, **Export .SRT**, or **Copy Text**.
+3. **Transcribe:** Pick **Tiny**, **Base (Recommended)**, or **Small** and click **Transcribe**. Double-click any line to seek the playhead, or click **Add Subtitles**, **Add Markers**, **Cut Segment**, **Export .SRT**, or **Copy Text**.
 4. **Denoise, split stems, or remove silences:** Open **Denoise & Split**. Re-running effects (e.g. changing denoise strength from `100 dB` to `50 dB`) always processes the **original audio** non-destructively, and **Reset Original** restores the clip's raw audio in one click.
 
 ![Denoise & Split panel](screenshots/denoise_split_panel.png)

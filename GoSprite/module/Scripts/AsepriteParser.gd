@@ -56,7 +56,8 @@ static func _parse_aseprite(path : String) -> AsepriteDocument:
 	doc.width = spb.get_u16()
 	doc.height = spb.get_u16()
 	doc.color_depth = spb.get_u16()
-	spb.get_u32() # Flags
+	var header_flags : int = spb.get_u32()
+	var layer_opacity_valid : bool = (header_flags & 1) != 0
 	var default_speed : int = maxi(1, spb.get_u16())
 
 	spb.seek(28)
@@ -104,7 +105,7 @@ static func _parse_aseprite(path : String) -> AsepriteDocument:
 					if !has_new_palette:
 						_read_old_palette(spb, doc, true)
 				0x2004:
-					_read_layer(spb, doc)
+					_read_layer(spb, doc, layer_opacity_valid)
 				0x2005:
 					var cel : Dictionary = _read_cel(spb, chunk_end)
 					if !cel.is_empty():
@@ -176,20 +177,22 @@ static func _read_old_palette(spb : StreamPeerBuffer, doc : AsepriteDocument, sc
 			idx += 1
 
 
-static func _read_layer(spb : StreamPeerBuffer, doc : AsepriteDocument) -> void:
+static func _read_layer(spb : StreamPeerBuffer, doc : AsepriteDocument, opacity_valid : bool) -> void:
 	var flags : int = spb.get_u16()
 	var layer_type : int = spb.get_u16()
 	var child_level : int = spb.get_u16()
 	spb.seek(spb.get_position() + 4) # Default width/height
 	var blend_mode : int = spb.get_u16()
 	var opacity : int = spb.get_u8()
+	if !opacity_valid:
+		opacity = 255
 	spb.seek(spb.get_position() + 3)
 	var layer_name : String = _read_str(spb)
 	var tileset_idx : int = spb.get_u32() if layer_type == 2 else -1
 
 	doc.layers.append({
 		"index": doc.layers.size(), "name": layer_name, "visible": (flags & 1) != 0,
-		"is_background": (flags & 8) != 0, "type": layer_type, "child_level": child_level,
+		"is_background": (flags & 8) != 0, "is_reference": (flags & 64) != 0, "type": layer_type, "child_level": child_level,
 		"blend_mode": blend_mode, "opacity": opacity, "tileset_index": tileset_idx,
 	})
 
@@ -352,9 +355,8 @@ static func _parse_json(path : String) -> AsepriteDocument:
 	if raw_frames is Array:
 		entries.assign(raw_frames)
 	elif raw_frames is Dictionary:
-		var keys : Array = (raw_frames as Dictionary).keys()
-		keys.sort_custom(func(a : Variant, b : Variant) -> bool: return str(a).naturalnocasecmp_to(str(b)) < 0)
-		for k : Variant in keys:
+		# Keep file order, frameTags index into it
+		for k : Variant in (raw_frames as Dictionary).keys():
 			entries.append((raw_frames as Dictionary)[k] as Dictionary)
 
 	if entries.is_empty():
@@ -469,9 +471,9 @@ static func _parse_flic(path : String) -> AsepriteDocument:
 					var buf : PackedByteArray = spb.get_data(mini(canvas.size(), se - spb.get_position()))[1]
 					for i : int in buf.size():
 						canvas[i] = buf[i]
-				15: _flic_brun(spb, canvas, doc.width, doc.height)
-				12: _flic_lc(spb, canvas, doc.width, doc.height)
-				7: _flic_ss2(spb, canvas, doc.width, doc.height)
+				15: _flic_brun(spb, canvas, doc.width, doc.height, se)
+				12: _flic_lc(spb, canvas, doc.width, doc.height, se)
+				7: _flic_ss2(spb, canvas, doc.width, doc.height, se)
 			spb.seek(se)
 
 		doc.frames.append({ "duration_ms": delay if delay > 0 else default_ms, "image": _pixels_to_image(canvas, doc.width, doc.height, 8, doc.palette, -1, true) })
@@ -480,45 +482,57 @@ static func _parse_flic(path : String) -> AsepriteDocument:
 	return doc
 
 
-static func _flic_brun(spb : StreamPeerBuffer, canvas : PackedByteArray, w : int, h : int) -> void:
+static func _flic_brun(spb : StreamPeerBuffer, canvas : PackedByteArray, w : int, h : int, end_pos : int) -> void:
 	for y : int in h:
+		if spb.get_position() >= end_pos:
+			return
 		spb.get_u8()
 		var x : int = 0
 		while x < w:
+			if spb.get_position() >= end_pos:
+				return
 			var n : int = spb.get_8()
+			if n == 0:
+				break
 			if n < 0:
 				for _i : int in -n:
-					if x < w: canvas[y * w + x] = spb.get_u8(); x += 1
+					var lit : int = spb.get_u8()
+					if x < w: canvas[y * w + x] = lit; x += 1
 			else:
 				var px : int = spb.get_u8()
 				for _i : int in n:
 					if x < w: canvas[y * w + x] = px; x += 1
 
 
-static func _flic_lc(spb : StreamPeerBuffer, canvas : PackedByteArray, w : int, h : int) -> void:
+static func _flic_lc(spb : StreamPeerBuffer, canvas : PackedByteArray, w : int, h : int, end_pos : int) -> void:
 	var y0 : int = spb.get_u16()
 	for i : int in spb.get_u16():
 		var y : int = y0 + i
-		if y >= h:
+		if y >= h || spb.get_position() >= end_pos:
 			break
 		var x : int = 0
 		for _p : int in spb.get_u8():
+			if spb.get_position() >= end_pos:
+				return
 			x += spb.get_u8()
 			var n : int = spb.get_8()
 			if n >= 0:
 				for _k : int in n:
-					if x < w: canvas[y * w + x] = spb.get_u8(); x += 1
+					var lit : int = spb.get_u8()
+					if x < w: canvas[y * w + x] = lit; x += 1
 			else:
 				var px : int = spb.get_u8()
 				for _k : int in -n:
 					if x < w: canvas[y * w + x] = px; x += 1
 
 
-static func _flic_ss2(spb : StreamPeerBuffer, canvas : PackedByteArray, w : int, h : int) -> void:
+static func _flic_ss2(spb : StreamPeerBuffer, canvas : PackedByteArray, w : int, h : int, end_pos : int) -> void:
 	var lines : int = spb.get_u16()
 	var y : int = 0
 	var done : int = 0
 	while done < lines && y < h:
+		if spb.get_position() + 2 > end_pos:
+			return
 		var word : int = spb.get_u16()
 		var op : int = (word >> 14) & 3
 		if op == 3:
@@ -529,6 +543,8 @@ static func _flic_ss2(spb : StreamPeerBuffer, canvas : PackedByteArray, w : int,
 			continue
 		var x : int = 0
 		for _p : int in word:
+			if spb.get_position() >= end_pos:
+				return
 			x += spb.get_u8()
 			var n : int = spb.get_8()
 			var pairs : int = n if n >= 0 else -n

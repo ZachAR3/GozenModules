@@ -27,6 +27,7 @@ const STEM_MODE_DESCRIPTIONS : Array[String] = [
 var _segments : Array[Dictionary] = []
 var _last_clip_offset_sec : float = 0.0
 var _last_source_clip_id : int = -1
+var _last_clip_speed : float = 1.0
 
 @onready var _source_selector : OptionButton = %SourceSelector
 @onready var _refresh_button : Button = %RefreshButton
@@ -323,12 +324,14 @@ func _resolve_active_source(trace_to_original : bool = true) -> Dictionary:
 	var start_sec : float = 0.0
 	var duration_sec : float = -1.0
 	var clip_start_frame : int = 0
+	var speed : float = 1.0
 
 	if clip_id != -1 && ClipLogic.has(clip_id):
 		var clip : ClipData = ClipLogic.get_data(clip_id)
 		if clip != null:
+			speed = clip.speed if clip.speed > 0.0 else 1.0
 			start_sec = float(clip.begin) / fps
-			duration_sec = float(clip.duration) / fps
+			duration_sec = float(clip.duration) * speed / fps
 			clip_start_frame = clip.start
 			if clip.effects != null:
 				stream_index = clip.effects.audio_stream_index
@@ -341,6 +344,7 @@ func _resolve_active_source(trace_to_original : bool = true) -> Dictionary:
 		"duration_sec": duration_sec,
 		"clip_offset_sec": float(clip_start_frame) / fps,
 		"clip_start_frame": clip_start_frame,
+		"speed": speed,
 		"file_id": file_id,
 		"clip_id": clip_id,
 		"base_name": file.nickname.get_basename().validate_filename(),
@@ -407,7 +411,6 @@ func _on_transcribe_pressed() -> void:
 		NotificationManager.warning("GoZen Audio: Whisper model not downloaded yet. Open the Setup tab to download it.")
 		return
 
-	_last_source_clip_id = int(src["clip_id"])
 	AudioAIRuntime.instance.runner.call(
 			"run_transcribe", whisper_bin, str(tools.call("get_whisper_model_path", model_id)),
 			src, _language_edit.text.strip_edges())
@@ -474,13 +477,13 @@ func _on_silence_pressed(cut_immediately : bool) -> void:
 
 func _on_add_subtitles_pressed() -> void:
 	var fps : float = Project.data.framerate if Project.data != null else 30.0
-	var count : int = AudioJobRunner.add_subtitles_to_timeline(_segments, int(round(_last_clip_offset_sec * fps)))
+	var count : int = AudioJobRunner.add_subtitles_to_timeline(_segments, int(round(_last_clip_offset_sec * fps)), _last_clip_speed)
 	NotificationManager.info("GoZen Audio: Added %d subtitle clip(s)." % count)
 
 
 func _on_add_markers_pressed() -> void:
 	var fps : float = Project.data.framerate if Project.data != null else 30.0
-	var count : int = AudioJobRunner.add_segments_as_markers(_segments, int(round(_last_clip_offset_sec * fps)), 0)
+	var count : int = AudioJobRunner.add_segments_as_markers(_segments, int(round(_last_clip_offset_sec * fps)), 0, _last_clip_speed)
 	NotificationManager.info("GoZen Audio: Added %d transcript marker(s)." % count)
 
 
@@ -536,7 +539,7 @@ func _on_transcript_item_activated(index : int) -> void:
 	if index < 0 || index >= _segments.size():
 		return
 	var fps : float = Project.data.framerate if Project.data != null else 30.0
-	EditorCore.scrub_to_frame(int(round((_last_clip_offset_sec + float(_segments[index]["start_ms"]) / 1000.0) * fps)))
+	EditorCore.scrub_to_frame(int(round(_last_clip_offset_sec * fps)) + AudioJobRunner.source_sec_to_frames(float(_segments[index]["start_ms"]) / 1000.0, _last_clip_speed, fps))
 
 
 func _on_download_started(item_name : String) -> void:
@@ -586,6 +589,8 @@ func _on_job_finished(job_type : String, success : bool, payload : Dictionary) -
 		"transcribe":
 			_segments.assign(payload.get("segments", []))
 			_last_clip_offset_sec = float(payload.get("clip_offset_sec", 0.0))
+			_last_source_clip_id = int(payload.get("clip_id", -1))
+			_last_clip_speed = float(payload.get("speed", 1.0))
 			_populate_transcript_list()
 			_status_label.text = "Transcribed %d segment(s)." % _segments.size()
 			NotificationManager.info("GoZen Audio: %s" % _status_label.text)
@@ -626,9 +631,11 @@ func _on_job_finished(job_type : String, success : bool, payload : Dictionary) -
 				_status_label.text = "Removed %d silent gap(s) from clip." % cuts
 			else:
 				var fps : float = Project.data.framerate if Project.data != null else 30.0
+				var speed : float = float(src.get("speed", 1.0))
+				if speed <= 0.0: speed = 1.0
 				for s : Dictionary in silences:
-					var frame_nr : int = clip_start + int(round(float(s["start_sec"]) * fps))
-					var dur_ms : int = int(round((float(s["end_sec"]) - float(s["start_sec"])) * 1000.0))
+					var frame_nr : int = clip_start + AudioJobRunner.source_sec_to_frames(float(s["start_sec"]), speed, fps)
+					var dur_ms : int = int(round((float(s["end_sec"]) - float(s["start_sec"])) / speed * 1000.0))
 					MarkerLogic.add(frame_nr, "Silence (%d ms)" % dur_ms, 1)
 				_status_label.text = "Marked %d silent gap(s) on timeline." % silences.size()
 			NotificationManager.info("GoZen Audio: %s" % _status_label.text)

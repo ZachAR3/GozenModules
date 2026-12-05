@@ -172,6 +172,8 @@ static func _draw_shape_canvas(
 		if parts.size() < 2:
 			continue
 		var head : PackedStringArray = parts[0].strip_edges().split(" ", false, 1)
+		if head.is_empty():
+			continue
 		var kind : String = head[0].to_lower()
 		var label : String = head[1].strip_edges() if head.size() > 1 else ""
 		var col : Color = _resolve_color(parts[2].strip_edges() if parts.size() >= 3 else "accent", pal)
@@ -180,9 +182,9 @@ static func _draw_shape_canvas(
 		var start_nums : Array[float] = []
 		var end_nums : Array[float] = []
 		if coord_spec.contains("->"):
-			var sp : PackedStringArray = coord_spec.split("->", false, 1)
+			var sp : PackedStringArray = coord_spec.split("->", true, 1)
 			start_nums = _parse_floats(sp[0])
-			end_nums = _parse_floats(sp[1])
+			end_nums = _parse_floats(sp[1]) if sp.size() > 1 else start_nums
 		else:
 			start_nums = _parse_floats(coord_spec)
 			end_nums = start_nums
@@ -359,6 +361,7 @@ static func _parse_metrics(spec : String) -> Array[Dictionary]:
 		var line : String = raw.strip_edges()
 		if !line.contains(":"):
 			continue
-		var sp : PackedStringArray = line.split(":", false, 1)
-		out.append({ "label": sp[0].strip_edges(), "value": maxf(0.0, float(sp[1].strip_edges())) })
+		var sp : PackedStringArray = line.split(":", true, 1)
+		var value_str : String = sp[1].strip_edges() if sp.size() > 1 else ""
+		out.append({ "label": sp[0].strip_edges(), "value": maxf(0.0, float(value_str)) })
 	return out

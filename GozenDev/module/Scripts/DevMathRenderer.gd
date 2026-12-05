@@ -297,9 +297,9 @@ static func _parse_vectors(spec : String) -> Array[Dictionary]:
 		var label : String = char(65 + (idx % 26))
 		var coords_str : String = line
 		if line.contains("="):
-			var sp : PackedStringArray = line.split("=", false, 1)
+			var sp : PackedStringArray = line.split("=", true, 1)
 			label = sp[0].strip_edges()
-			coords_str = sp[1].strip_edges()
+			coords_str = sp[1].strip_edges() if sp.size() > 1 else ""
 		coords_str = coords_str.replace("(", "").replace(")", "")
 		var parts : PackedStringArray = coords_str.split(",", false)
 		if parts.size() >= 2:
