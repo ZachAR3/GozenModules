@@ -240,12 +240,13 @@ func _refresh_setup_ui() -> void:
 	var installing : bool = tools.is_installing()
 	var ready : bool = tools.is_fully_ready()
 	var gpu_text : String = tools.gpu_name
-	if tools.has_supported_gpu && tools.gpu_vram_gb > 0.0:
-		gpu_text = "%s (%.1f GB)" % [tools.gpu_name, tools.gpu_vram_gb]
-	var backend : String = tools.get_gpu_backend()
-	if tools.has_supported_gpu && !backend.is_empty():
-		var backend_tag : String = "ROCm" if backend == "rocm" else "CUDA"
-		gpu_text = "%s [%s]" % [gpu_text, backend_tag]
+	var backend_label : String = tools.get_gpu_backend_label()
+	if tools.has_active_gpu_backend():
+		if tools.gpu_vram_gb > 0.0:
+			gpu_text = "%s (%.1f GB)" % [gpu_text, tools.gpu_vram_gb]
+		gpu_text = "%s [%s]" % [gpu_text, backend_label]
+	elif OS.get_name() != "macOS" && !gpu_text.begins_with("No ") && !gpu_text.begins_with("Detecting"):
+		gpu_text = "%s (CUDA or ROCm GPU required)" % gpu_text
 
 	_cancel_setup_btn.visible = installing
 	_setup_progress.visible = installing
@@ -261,9 +262,7 @@ func _refresh_setup_ui() -> void:
 	else:
 		var missing : PackedStringArray = PackedStringArray()
 		if !tools.is_repo_ready(): missing.append("CorridorKey 2.0")
-		if !tools.is_venv_ready():
-			var env_tag : String = "ROCm" if backend == "rocm" else "CUDA"
-			missing.append("Python/PyTorch (%s) env" % env_tag)
+		if !tools.is_venv_ready(): missing.append("Python/PyTorch (%s) env" % backend_label)
 		if !tools.are_weights_ready(): missing.append("Model weights (~5.5 GB)")
 		_setup_status_label.text = "GPU: %s | Needs: %s" % [gpu_text, ", ".join(missing)]
 		_setup_btn.visible = true

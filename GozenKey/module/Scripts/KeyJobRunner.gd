@@ -65,8 +65,8 @@ func run_preview_frame(
 		hint_quality : float,
 		despill_strength : float,
 		low_vram : bool,
-		gpu_backend : String = "cuda",
-		rocm_gfx_override : String = "") -> void:
+		gpu_backend : String,
+		rocm_gfx_override : String) -> void:
 	if !_can_start(): return
 
 	var worker_path : String = _ensure_worker_script()
@@ -114,8 +114,8 @@ func run_key_clip(
 		outputs : PackedStringArray,
 		low_vram : bool,
 		apply_mode : int,
-		gpu_backend : String = "cuda",
-		rocm_gfx_override : String = "") -> void:
+		gpu_backend : String,
+		rocm_gfx_override : String) -> void:
 	if !_can_start(): return
 
 	var worker_path : String = _ensure_worker_script()

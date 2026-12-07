@@ -189,6 +189,17 @@ func get_gpu_backend() -> String:
 	return "rocm" if gpu_vendor == "rocm" else "cuda"
 
 
+func get_gpu_backend_label() -> String:
+	return "ROCm" if get_gpu_backend() == "rocm" else "CUDA"
+
+
+func has_active_gpu_backend() -> bool:
+	if OS.get_name() == "macOS":
+		return false
+	var pref : String = str(Settings.get_module_setting(MODULE_FOLDER, "gpu_backend", "auto")).to_lower()
+	return has_supported_gpu || pref == "cuda" || pref == "rocm"
+
+
 func get_rocm_gfx_override() -> String:
 	return str(Settings.get_module_setting(MODULE_FOLDER, "rocm_gfx_override", "")).strip_edges()
 
@@ -334,19 +345,11 @@ func _probe_gpu() -> void:
 	var os_name : String = OS.get_name()
 
 	if os_name == "macOS":
-		_apply_gpu_probe("macOS is not supported (CUDA or ROCm GPU required)", 0.0, "", false)
+		_on_gpu_probe_done("macOS is not supported (CUDA or ROCm GPU required)", 0.0, "", false)
 		return
 
-	# Set a quick initial value from Godot's adapter so UI isn't blank while CLI probes run
-	if adapter.to_lower().contains("nvidia"):
-		gpu_name = adapter
-		gpu_vendor = "cuda"
-		has_supported_gpu = true
-	else:
-		gpu_name = adapter if !adapter.is_empty() else "Detecting GPU..."
+	gpu_name = adapter if !adapter.is_empty() else "Detecting GPU..."
 
-	if _probe_thread != null && _probe_thread.is_started():
-		_probe_thread.wait_to_finish()
 	_probe_thread = Thread.new()
 	_probe_thread.start(func() -> void:
 		var smi_names := PackedStringArray(["nvidia-smi.exe"] if os_name == "Windows" else ["nvidia-smi"])
@@ -370,13 +373,13 @@ func _probe_gpu() -> void:
 				_on_gpu_probe_done.call_deferred(adapter, 0.0, "rocm", true)
 				return
 			if os_name == "Linux":
-				var rocm : Dictionary = _probe_linux_rocm()
-				if bool(rocm["ok"]):
-					_on_gpu_probe_done.call_deferred(adapter, float(rocm["vram_gb"]), "rocm", true)
+				var vram_gb : float = _probe_linux_rocm()
+				if vram_gb >= 0.0:
+					_on_gpu_probe_done.call_deferred(adapter, vram_gb, "rocm", true)
 					return
 
-		var msg : String = "No NVIDIA/AMD ROCm GPU detected" if adapter.is_empty() else "%s (CUDA or ROCm GPU required)" % adapter
-		_on_gpu_probe_done.call_deferred(msg, 0.0, "", false)
+		var fallback : String = adapter if !adapter.is_empty() else "No NVIDIA/AMD ROCm GPU detected"
+		_on_gpu_probe_done.call_deferred(fallback, 0.0, "", false)
 	)
 
 
@@ -384,10 +387,6 @@ func _on_gpu_probe_done(name_str : String, vram_gb : float, vendor : String, sup
 	if _probe_thread != null && _probe_thread.is_started():
 		_probe_thread.wait_to_finish()
 		_probe_thread = null
-	_apply_gpu_probe(name_str, vram_gb, vendor, supported)
-
-
-func _apply_gpu_probe(name_str : String, vram_gb : float, vendor : String, supported : bool) -> void:
 	gpu_name = name_str
 	gpu_vram_gb = vram_gb
 	gpu_vendor = vendor
@@ -399,23 +398,21 @@ func _is_supported_amd_adapter(adapter : String) -> bool:
 	var lower : String = adapter.to_lower()
 	if !lower.contains("amd") && !lower.contains("radeon"):
 		return false
-	var os_name : String = OS.get_name()
-	if os_name == "Windows":
+	var tokens : PackedStringArray = PackedStringArray()
+	if OS.get_name() == "Windows":
 		# Official AMD Windows ROCm wheels support RX 7000 / RX 9000 / PRO W7000
-		for token : String in ["rx 7", "rx 9", "w7"]:
-			if lower.contains(token):
-				return true
-		return false
-	if os_name == "Linux":
+		tokens = PackedStringArray(["rx 7", "rx 9", "w7"])
+	elif OS.get_name() == "Linux":
 		# Officially supported Linux ROCm discrete GPUs (older cards can opt in via Module Settings)
-		for token : String in ["rx 68", "rx 69", "w68", "w69", "rx 7", "w7", "rx 9", "instinct"]:
-			if lower.contains(token):
-				return true
-		return false
+		tokens = PackedStringArray(["rx 68", "rx 69", "w68", "w69", "rx 7", "w7", "rx 9", "instinct"])
+	for token : String in tokens:
+		if lower.contains(token):
+			return true
 	return false
 
 
-func _probe_linux_rocm() -> Dictionary:
+func _probe_linux_rocm() -> float:
+	# Returns detected max VRAM in GB (>= 0.0) when ROCm is available, or -1.0 if unavailable
 	var smi : String = _find_in_path(PackedStringArray(["rocm-smi"]))
 	if !smi.is_empty():
 		var out : Array = []
@@ -428,15 +425,15 @@ func _probe_linux_rocm() -> Dictionary:
 				if parts.size() >= 2 && parts[1].strip_edges().is_valid_int():
 					max_bytes = maxi(max_bytes, int(parts[1].strip_edges()))
 			if max_bytes > 0:
-				return { "ok": true, "vram_gb": float(max_bytes) / (1024.0 * 1024.0 * 1024.0) }
+				return float(max_bytes) / (1024.0 * 1024.0 * 1024.0)
 
 	var info : String = _find_in_path(PackedStringArray(["rocminfo"]))
 	if !info.is_empty():
 		var out : Array = []
 		if OS.execute(info, [], out, false) == 0:
-			return { "ok": true, "vram_gb": 0.0 }
+			return 0.0
 
-	return { "ok": false, "vram_gb": 0.0 }
+	return -1.0
 
 
 func _build_torch_install_args(venv_py : String, backend : String) -> PackedStringArray:
@@ -557,7 +554,7 @@ func _run_install_pipeline() -> void:
 	var custom_py : String = str(Settings.get_module_setting(MODULE_FOLDER, "custom_python_path", "")).strip_edges()
 	var py_to_use : String = custom_py if (!custom_py.is_empty() && FileAccess.file_exists(custom_py)) else venv_py
 	var gpu_backend : String = get_gpu_backend()
-	var torch_label : String = "ROCm" if gpu_backend == "rocm" else "CUDA"
+	var torch_label : String = get_gpu_backend_label()
 	var torch_args : PackedStringArray = _build_torch_install_args(venv_py, gpu_backend)
 
 	# Keep uv's managed Python and wheel cache inside the module folder so Uninstall really removes them

@@ -73,14 +73,14 @@ var _http : HTTPRequest = null
 var _meta_http : HTTPRequest = null
 var _poll_timer : Timer = null
 var _install_thread : Thread = null
+var _probe_thread : Thread = null
 
 var _active_download : String = ""
 var _active_target_path : String = ""
 var _active_post_action : String = ""
 var _download_gen : int = 0
 var _meta_handler : Callable = Callable()
-var _rocm_checked : bool = false
-var _rocm_available : bool = false
+var _auto_rocm : bool = false
 
 
 # Godot functions
@@ -103,11 +103,16 @@ func _ready() -> void:
 	_poll_timer.timeout.connect(_on_poll_progress)
 	add_child(_poll_timer)
 
+	_probe_auto_rocm()
+
 
 func _exit_tree() -> void:
 	if _install_thread != null && _install_thread.is_started():
 		_install_thread.wait_to_finish()
 		_install_thread = null
+	if _probe_thread != null && _probe_thread.is_started():
+		_probe_thread.wait_to_finish()
+		_probe_thread = null
 
 
 # Public API
@@ -232,11 +237,7 @@ func use_rocm_for_demucs() -> bool:
 		return true
 	if pref == "default":
 		return false
-	if !_is_supported_linux_amd_adapter(RenderingServer.get_video_adapter_name()):
-		return false
-	if !_find_in_path(PackedStringArray(["nvidia-smi"])).is_empty():
-		return false
-	return _has_linux_rocm_runtime()
+	return _auto_rocm
 
 
 func get_demucs_installed_backend() -> String:
@@ -244,7 +245,7 @@ func get_demucs_installed_backend() -> String:
 	if !FileAccess.file_exists(marker):
 		return "default"
 	var val : String = FileAccess.get_file_as_string(marker).strip_edges().to_lower()
-	return val if (val == "rocm" || val == "default") else "default"
+	return "rocm" if val == "rocm" else "default"
 
 
 func is_demucs_backend_mismatch() -> bool:
@@ -501,11 +502,8 @@ func _run_uv_demucs_install(uv_bin : String) -> void:
 		DirAccess.make_dir_recursive_absolute(d)
 
 	var use_rocm : bool = use_rocm_for_demucs()
-	var status_msg : String = (
-			"Installing isolated Demucs environment with AMD ROCm (first install takes ~1-2 min)..."
-			if use_rocm
-			else "Installing isolated Demucs environment (first install takes ~1-2 min)...")
-	download_status.emit(status_msg)
+	var rocm_suffix : String = " with AMD ROCm" if use_rocm else ""
+	download_status.emit("Installing isolated Demucs environment%s (first install takes ~1-2 min)..." % rocm_suffix)
 
 	var gen : int = _download_gen
 	_install_thread = Thread.new()
@@ -514,7 +512,7 @@ func _run_uv_demucs_install(uv_bin : String) -> void:
 		var exit_code : int = -1
 		if OS.get_name() == "Windows":
 			var cmd : String = (
-					"set UV_TOOL_DIR=%s&& set UV_TOOL_BIN_DIR=%s&& set UV_PYTHON_INSTALL_DIR=%s&& set UV_CACHE_DIR=%s&& \"%s\" tool install --python 3.11 --force --with \"numpy<2\" --with soundfile --with \"torch<2.9\" --with \"torchaudio<2.9\" demucs"
+					"set UV_TOOL_DIR=%s&& set UV_TOOL_BIN_DIR=%s&& set UV_PYTHON_INSTALL_DIR=%s&& set UV_CACHE_DIR=%s&& \"%s\" tool install --python 3.11 --force --reinstall --with \"numpy<2\" --with soundfile --with \"torch<2.9\" --with \"torchaudio<2.9\" demucs"
 					% [tools_dir, bin_dir, py_dir, cache_dir, uv_bin])
 			exit_code = OS.execute("cmd.exe", ["/C", cmd], out, true)
 		else:
@@ -523,7 +521,7 @@ func _run_uv_demucs_install(uv_bin : String) -> void:
 				"UV_TOOL_BIN_DIR=" + bin_dir,
 				"UV_PYTHON_INSTALL_DIR=" + py_dir,
 				"UV_CACHE_DIR=" + cache_dir,
-				uv_bin, "tool", "install", "--python", "3.11", "--force",
+				uv_bin, "tool", "install", "--python", "3.11", "--force", "--reinstall",
 				"--with", "numpy<2",
 				"--with", "soundfile",
 				"--with", "torch<2.9",
@@ -578,6 +576,24 @@ func _cleanup_partial(path : String) -> void:
 			DirAccess.remove_absolute(p)
 
 
+func _probe_auto_rocm() -> void:
+	if OS.get_name() != "Linux" || !_is_supported_linux_amd_adapter(RenderingServer.get_video_adapter_name()):
+		return
+	_probe_thread = Thread.new()
+	_probe_thread.start(func() -> void:
+		var ok : bool = _find_in_path(PackedStringArray(["nvidia-smi"])).is_empty() && _has_linux_rocm_runtime()
+		_on_rocm_probe_done.call_deferred(ok)
+	)
+
+
+func _on_rocm_probe_done(available : bool) -> void:
+	if _probe_thread != null && _probe_thread.is_started():
+		_probe_thread.wait_to_finish()
+		_probe_thread = null
+	_auto_rocm = available
+	status_changed.emit()
+
+
 func _is_supported_linux_amd_adapter(adapter : String) -> bool:
 	var lower : String = adapter.to_lower()
 	if !lower.contains("amd") && !lower.contains("radeon"):
@@ -589,22 +605,10 @@ func _is_supported_linux_amd_adapter(adapter : String) -> bool:
 
 
 func _has_linux_rocm_runtime() -> bool:
-	if _rocm_checked:
-		return _rocm_available
-	_rocm_checked = true
-	var smi : String = _find_in_path(PackedStringArray(["rocm-smi"]))
-	if !smi.is_empty():
+	for bin_name : String in ["rocminfo", "rocm-smi"]:
+		var bin : String = _find_in_path(PackedStringArray([bin_name]))
 		var out : Array = []
-		if OS.execute(smi, ["--showmeminfo", "vram", "--csv"], out, false) == 0 && !out.is_empty():
-			for raw_line : String in str(out[0]).split("\n", false):
-				if raw_line.strip_edges().begins_with("card"):
-					_rocm_available = true
-					return true
-	var info : String = _find_in_path(PackedStringArray(["rocminfo"]))
-	if !info.is_empty():
-		var out : Array = []
-		if OS.execute(info, [], out, false) == 0:
-			_rocm_available = true
+		if !bin.is_empty() && OS.execute(bin, [], out, false) == 0:
 			return true
 	return false
 
