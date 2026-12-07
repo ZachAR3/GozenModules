@@ -91,13 +91,19 @@ func _wire_ui() -> void:
 			if !_updating_frame_ui:
 				_on_range_spins_changed())
 	%SetStartBtn.pressed.connect(func() -> void:
+		_updating_frame_ui = true
 		%StartFrameSpin.value = _current_src_frame
 		if %EndFrameSpin.value < _current_src_frame:
-			%EndFrameSpin.value = _current_src_frame)
+			%EndFrameSpin.value = _current_src_frame
+		_updating_frame_ui = false
+		_on_range_spins_changed())
 	%SetEndBtn.pressed.connect(func() -> void:
+		_updating_frame_ui = true
 		%EndFrameSpin.value = _current_src_frame
 		if %StartFrameSpin.value > _current_src_frame:
-			%StartFrameSpin.value = _current_src_frame)
+			%StartFrameSpin.value = _current_src_frame
+		_updating_frame_ui = false
+		_on_range_spins_changed())
 
 	%SyncPlayheadBtn.pressed.connect(_on_sync_playhead)
 	%ExpandBtn.pressed.connect(_on_toggle_fullscreen_painter)
@@ -145,7 +151,7 @@ func _try_bind_runtime() -> void:
 	_signals_bound = true
 	var rt : Node = KeyRuntime.instance
 	rt.sources_changed.connect(_refresh_sources)
-	rt.selection_changed.connect(func(_c : ClipData) -> void: _refresh_sources())
+	rt.selection_changed.connect(func(c : ClipData) -> void: _refresh_sources(c != null))
 	rt.tools.setup_started.connect(func(lbl : String) -> void:
 		%SetupStatusLabel.text = lbl
 		%SetupProgress.value = 0.0
@@ -215,7 +221,7 @@ func _update_action_buttons() -> void:
 	%CancelJobBtn.visible = rt != null && rt.runner.is_busy()
 
 
-func _refresh_sources() -> void:
+func _refresh_sources(prefer_selected : bool = false) -> void:
 	if KeyRuntime.instance == null || !is_instance_valid(KeyRuntime.instance):
 		return
 	var prev_key : String = str(_active_src.get("entry_key", ""))
@@ -228,9 +234,9 @@ func _refresh_sources() -> void:
 	var sel : ClipData = KeyRuntime.instance.get_selected_video_clip()
 	if sel != null && FileLogic.has(sel.file):
 		var cf : FileData = FileLogic.get_data(sel.file)
-		_add_source_entry("clip_%d" % sel.id, "Selected Clip: %s (f%d, %df)" % [cf.nickname, sel.start, sel.duration], cf, sel.id, sel.start, sel.begin, sel.duration, sel.track)
+		_add_source_entry("clip_%d" % sel.id, "Selected Clip: %s (f%d, %df)" % [cf.nickname, sel.start, sel.duration], cf, sel.id, sel.start, sel.begin, sel.duration, sel.track, sel.speed)
 	for f : FileData in KeyRuntime.instance.get_video_files():
-		_add_source_entry("file_%d" % f.id, "File: %s" % f.nickname, f, -1, 0, 0, f.duration, 1)
+		_add_source_entry("file_%d" % f.id, "File: %s" % f.nickname, f, -1, 0, 0, f.duration, 1, 1.0)
 
 	if _source_entries.is_empty():
 		_active_src = {}
@@ -243,19 +249,23 @@ func _refresh_sources() -> void:
 
 	var pick_idx : int = 0
 	var same : bool = false
-	for i : int in _source_entries.size():
-		if str(_source_entries[i]["entry_key"]) == prev_key:
-			pick_idx = i
-			same = had_active
-			break
+	if prefer_selected && sel != null:
+		same = had_active && str(_source_entries[0]["entry_key"]) == prev_key
+	else:
+		for i : int in _source_entries.size():
+			if str(_source_entries[i]["entry_key"]) == prev_key:
+				pick_idx = i
+				same = had_active
+				break
 	%SourceOption.selected = pick_idx
 	_on_source_selected(pick_idx, same, prev_in, prev_out)
 
 
-func _add_source_entry(key : String, lbl : String, f : FileData, clip_id : int, c_start : int, c_begin : int, c_dur : int, c_track : int) -> void:
+func _add_source_entry(key : String, lbl : String, f : FileData, clip_id : int, c_start : int, c_begin : int, c_dur : int, c_track : int, c_speed : float = 1.0) -> void:
 	_source_entries.append({
 		"entry_key": key, "label": lbl, "path": f.path, "base_name": f.nickname.get_basename(),
-		"file_id": f.id, "clip_id": clip_id, "clip_start": c_start, "clip_begin": c_begin, "clip_duration": c_dur, "clip_track": c_track,
+		"file_id": f.id, "clip_id": clip_id, "clip_start": c_start, "clip_begin": c_begin,
+		"clip_duration": c_dur, "clip_track": c_track, "clip_speed": c_speed,
 	})
 	%SourceOption.add_item(lbl)
 
@@ -281,7 +291,8 @@ func _on_source_selected(index : int, preserve_range : bool = false, prev_in : i
 	var max_src : int = maxi(0, _video_total_frames - 1)
 	var clip_begin_src : int = clampi(int(round(float(int(raw["clip_begin"])) * fps_ratio)), 0, max_src)
 	var start_f : int = clampi(prev_in, 0, max_src) if preserve_range else (clip_begin_src if use_clip else 0)
-	var clip_dur_src : int = clampi(int(round(float(int(raw["clip_duration"])) * fps_ratio)), 1, maxi(1, _video_total_frames - clip_begin_src))
+	var clip_speed : float = maxf(0.01, float(raw.get("clip_speed", 1.0)))
+	var clip_dur_src : int = clampi(int(round(float(int(raw["clip_duration"])) * clip_speed * fps_ratio)), 1, maxi(1, _video_total_frames - clip_begin_src))
 	var end_f : int = clampi(prev_out, start_f, max_src) if preserve_range else (clampi(clip_begin_src + clip_dur_src - 1, start_f, max_src) if use_clip else max_src)
 
 	_active_src = {
@@ -548,9 +559,29 @@ func _on_setup_finished(success : bool, message : String) -> void:
 
 
 func _on_sync_playhead() -> void:
-	if _active_src.is_empty():
+	if KeyRuntime.instance == null:
 		return
-	_go_to_frame(int(_active_src.get("clip_begin_src", 0)) + int(round(float(EditorCore.frame_nr - int(_active_src.get("clip_origin_start", 0))) * _get_fps_ratio())))
+	var rt : Node = KeyRuntime.instance
+	var f : int = EditorCore.frame_nr
+	var clip : ClipData = null
+	var cur_cid : int = int(_active_src.get("clip_id", -1))
+	if cur_cid != -1 && ClipLogic.has(cur_cid):
+		var cur : ClipData = ClipLogic.get_data(cur_cid)
+		if cur != null && f >= cur.start && f < cur.end:
+			clip = cur
+	if clip == null && cur_cid == -1 && !_active_src.is_empty():
+		clip = rt.get_video_clip_at_frame(f, int(_active_src.get("file_id", -1)))
+	if clip == null:
+		clip = rt.get_video_clip_at_frame(f)
+		if clip == null:
+			NotificationManager.info("GoZen Key: No video clip under the playhead.")
+			return
+		rt.selected_clip_id = clip.id
+		_refresh_sources(true)
+	if _active_src.is_empty() || _video_reader == null:
+		return
+	var rel_tl : int = int(float(f - clip.start) * clip.speed) + clip.begin
+	_go_to_frame(roundi(float(rel_tl) * _get_fps_ratio()))
 
 
 func _on_toggle_fullscreen_painter() -> void:

@@ -95,6 +95,22 @@ func get_selected_video_clip() -> ClipData:
 	return null
 
 
+func get_video_clip_at_frame(frame_nr : int, file_id : int = -1) -> ClipData:
+	var count : int = TrackLogic.tracks.size() if TrackLogic.tracks != null else 0
+	for only_visible : bool in [true, false]:
+		for t : int in count:
+			if only_visible && !TrackLogic.tracks[t].is_visible:
+				continue
+			var clip : ClipData = TrackLogic.get_clip_at_overlap(t, frame_nr)
+			if !_is_video_clip(clip):
+				continue
+			if only_visible && clip.effects != null && !clip.effects.is_showing:
+				continue
+			if file_id == -1 || clip.file == file_id:
+				return clip
+	return null
+
+
 func get_output_dir(subfolder : String) -> String:
 	var proj : String = Project.data.project_path if Project.data != null else ""
 	var base : String = proj.get_base_dir().path_join("gozen_key_out") if !proj.is_empty() else ProjectSettings.globalize_path("user://gozen_key/output")

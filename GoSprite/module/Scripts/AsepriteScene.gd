@@ -15,6 +15,7 @@ var _resolution : Vector2i = Vector2i(1920, 1080)
 func setup(framerate : float, resolution : Vector2i) -> void:
 	_framerate = maxf(1.0, framerate)
 	_resolution = resolution
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	custom_minimum_size = Vector2(resolution)
 	size = Vector2(resolution)
 	position = Vector2.ZERO

@@ -49,6 +49,14 @@ Or pack an individual module from its folder:
 cd GozenDev && godot --headless --script export_module.gd
 ```
 
+## Running Tests
+
+Run the full self-contained test suite against all 4 modules (packs modules, runs static checks, and tests every module inside GoZen using a temporary isolated config and project):
+
+```bash
+./tests/run_tests.sh /path/to/gozen/src
+```
+
 ## License
 
 MIT License. See individual module READMEs for third-party tool licenses.

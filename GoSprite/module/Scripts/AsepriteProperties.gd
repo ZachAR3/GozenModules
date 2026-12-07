@@ -70,10 +70,15 @@ func _ready() -> void:
 			_settings.reset()
 			_commit(true))
 
-	if _embedded: set_embedded_mode(true)
-	clear_file()
+	if _embedded:
+		set_embedded_mode(true)
 	_connect_runtime()
-	if _runtime == null: _connect_runtime.call_deferred()
+	if _runtime == null:
+		_connect_runtime.call_deferred()
+	if _file_id != -1:
+		load_file(_file_id)
+	else:
+		clear_file()
 
 
 func _process(delta : float) -> void:
@@ -99,8 +104,10 @@ func set_embedded_mode(embedded : bool) -> void:
 
 
 func load_file(file_id : int) -> void:
-	_connect_runtime()
 	_file_id = file_id
+	if !is_node_ready():
+		return
+	_connect_runtime()
 	if AsepriteRuntime.instance == null || !FileLogic.has(file_id):
 		clear_file()
 		return
@@ -121,9 +128,12 @@ func clear_file() -> void:
 	_settings = null
 	_textures = []
 	_sequence = []
+	if !is_node_ready():
+		return
 	%EmptyLabel.visible = !_embedded
 	_content_scroll.visible = false
-	if _embedded: _content_vbox.visible = false
+	if _embedded:
+		_content_vbox.visible = false
 
 
 func _connect_runtime() -> void:
