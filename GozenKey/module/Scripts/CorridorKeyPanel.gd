@@ -84,6 +84,8 @@ var _video_res : Vector2i = Vector2i.ZERO
 
 var _current_src_frame : int = 0
 var _hints : Dictionary = {} # src_frame (int) -> Image (FORMAT_L8)
+var _hint_dirs : Dictionary = {} # source path -> hint folder used this project session (to follow Save As)
+var _hint_dirs_project_id : int = 0
 var _updating_frame_ui : bool = false
 var _signals_bound : bool = false
 var _painter_window : Window = null
@@ -348,6 +350,15 @@ func _on_source_selected(index : int, preserve_range : bool = false, prev_in : i
 	var raw : Dictionary = _source_entries[index]
 	var path : String = str(raw["path"])
 	_open_video_reader(path)
+	if _video_reader == null:
+		# Don't keep painting/keying against the previous source's frames and range
+		_active_src = {}
+		_hints.clear()
+		_hint_canvas.set_frame(null)
+		_source_info_label.text = "Could not open video: %s" % path.get_file()
+		_rebuild_hint_chips()
+		_update_action_buttons()
+		return
 
 	var use_clip_range : bool = _range_check.button_pressed && int(raw["clip_id"]) != -1
 	_range_check.disabled = int(raw["clip_id"]) == -1
@@ -433,6 +444,7 @@ func _sync_active_range_fields() -> void:
 	var clip_id : int = int(_active_src["clip_id"])
 	if clip_id != -1:
 		var delta_tl : int = int(round(float(s - int(_active_src["clip_begin_src"])) / fps_ratio))
+		_active_src["in_offset_tl"] = delta_tl
 		_active_src["clip_start_frame"] = maxi(0, int(_active_src["clip_origin_start"]) + delta_tl)
 	else:
 		_active_src["clip_start_frame"] = maxi(0, int(round(float(s) / fps_ratio)))
@@ -451,6 +463,8 @@ func _open_video_reader(path : String) -> void:
 	_close_video_reader()
 	var v := Video.new()
 	if v.open(path) != OK:
+		_video_total_frames = 0
+		_video_res = Vector2i.ZERO
 		return
 	_video_reader = v
 	_video_reader_path = path
@@ -503,7 +517,8 @@ func _get_hints_folder() -> String:
 	if _active_src.is_empty():
 		return ""
 	# Store hints per-project beside the .gozen file so each project keeps its own hints safely
-	var hash_id : String = str(_active_src["path"]).md5_text().left(16)
+	var src_path : String = str(_active_src["path"])
+	var hash_id : String = src_path.md5_text().left(16)
 	var proj_path : String = Project.data.project_path if Project.data != null else ""
 	var base : String = (
 			proj_path.get_base_dir().path_join("gozen_key_hints")
@@ -511,7 +526,36 @@ func _get_hints_folder() -> String:
 			else ProjectSettings.globalize_path("user://gozen_key/hints"))
 	var dir : String = base.path_join(hash_id)
 	DirAccess.make_dir_recursive_absolute(dir)
+
+	# Opening/creating a project replaces Project.data, while Save As keeps it: only carry hints
+	# over within the same project, never into a different one
+	var project_id : int = Project.data.get_instance_id() if Project.data != null else 0
+	if project_id != _hint_dirs_project_id:
+		_hint_dirs.clear()
+		_hint_dirs_project_id = project_id
+
+	# The project path changed this session (first save or Save As): bring this source's hints along
+	var prev_dir : String = str(_hint_dirs.get(src_path, ""))
+	if !prev_dir.is_empty() && prev_dir != dir:
+		_copy_missing_hint_files(prev_dir, dir)
+	_hint_dirs[src_path] = dir
 	return dir
+
+
+func _copy_missing_hint_files(from_dir : String, to_dir : String) -> void:
+	# Copy (not move) so the previous project location keeps its own hints
+	var dir : DirAccess = DirAccess.open(from_dir)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var entry : String = dir.get_next()
+	while entry != "":
+		if !dir.current_is_dir() && entry.begins_with("hint_") && entry.ends_with(".png"):
+			var dest : String = to_dir.path_join(entry)
+			if !FileAccess.file_exists(dest):
+				DirAccess.copy_absolute(from_dir.path_join(entry), dest)
+		entry = dir.get_next()
+	dir.list_dir_end()
 
 
 func _load_hints_from_disk() -> void:
@@ -857,11 +901,12 @@ func _on_run_key_pressed() -> void:
 	var sparse_map : Dictionary = _export_sparse_hints_map()
 	var out_dir : String = KeyRuntime.instance.get_output_dir(str(_active_src["output_stem"]))
 
+	# Snapshot the source so In/Out edits made while the job runs don't change how its output is applied
 	KeyRuntime.instance.runner.run_key_clip(
 			tools.get_python_path(),
 			tools.get_repo_dir(),
 			tools.get_ffmpeg_path(),
-			_active_src,
+			_active_src.duplicate(),
 			out_dir,
 			sparse_map,
 			_get_hint_trust(),
@@ -894,6 +939,14 @@ func _on_job_finished(job_type : String, success : bool, payload : Dictionary) -
 		return
 
 	if job_type == "preview":
+		# Only show the preview over the frame it was computed for
+		var preview_path : String = str(payload.get("video_path", ""))
+		if _active_src.is_empty() || str(_active_src.get("path", "")) != preview_path:
+			_job_status_label.text = "Frame preview discarded (source changed while it was running)."
+			return
+		var preview_frame : int = int(payload.get("source_frame", _current_src_frame))
+		if preview_frame != _current_src_frame:
+			_go_to_frame(preview_frame)
 		var work_dir : String = str(payload.get("work_dir", ""))
 		var checker_img : Image = Image.load_from_file(work_dir.path_join("preview_checker.png"))
 		var alpha_img : Image = Image.load_from_file(work_dir.path_join("preview_alpha.png"))
@@ -910,6 +963,12 @@ func _on_job_finished(job_type : String, success : bool, payload : Dictionary) -
 		var out_map : Dictionary = payload.get("outputs", {}) as Dictionary
 		var apply_mode : int = int(payload.get("apply_mode", 0))
 		var src : Dictionary = payload.get("src", {}) as Dictionary
+		# ClipLogic.add selects the new cutout clip; don't let that switch this panel's source to the output
+		var rt : Node = KeyRuntime.instance
+		if rt != null:
+			rt.ignore_selection = true
 		var summary : String = KeyJobRunner.apply_keyed_outputs(out_map, apply_mode, src)
+		if rt != null:
+			rt.ignore_selection = false
 		_job_status_label.text = summary
 		NotificationManager.info("GoZen Key: " + summary)

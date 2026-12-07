@@ -26,6 +26,7 @@ static var instance : Node = null
 var tools : Node = null
 var runner : Node = null
 var selected_clip_id : int = -1
+var ignore_selection : bool = false # Set while applying keyed outputs so the new cutout clip doesn't become the source
 
 
 # Internal variables
@@ -180,6 +181,8 @@ func _try_auto_dock() -> void:
 # Signal functions
 
 func _on_clip_selected(clip : ClipData) -> void:
+	if ignore_selection:
+		return
 	if _is_video_clip(clip):
 		selected_clip_id = clip.id
 	elif clip == null:

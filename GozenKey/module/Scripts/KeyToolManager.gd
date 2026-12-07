@@ -16,6 +16,9 @@ const UV_RELEASE_API : String = "https://api.github.com/repos/astral-sh/uv/relea
 const CORRIDORKEY_ZIP_URL : String = "https://github.com/nikopueringer/CorridorKey2.0/archive/refs/heads/master.zip"
 const TORCH_CUDA_INDEX : String = "https://download.pytorch.org/whl/cu128"
 
+const PIPE_CHUNK_BYTES : int = 16384
+const OUTPUT_TAIL_BYTES : int = 65536
+
 
 # Signals
 
@@ -72,6 +75,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	# Make the install thread kill its running step so quitting GoZen doesn't wait for a multi-GB download
+	_cancel_requested = true
 	if _install_thread != null && _install_thread.is_started():
 		_install_thread.wait_to_finish()
 		_install_thread = null
@@ -226,9 +231,33 @@ func delete_model_weights() -> float:
 
 
 func uninstall_all_runtime() -> float:
+	# Keep fallback hints/ and output/ (used by unsaved projects): the confirm dialog promises they survive
 	var base : String = ProjectSettings.globalize_path(BASE_USER_DIR)
-	var freed : float = get_dir_size_mb(base)
-	_remove_dir_recursive(base)
+	var keep : PackedStringArray = PackedStringArray(["hints", "output"])
+	var entries : Array[Dictionary] = []
+	var dir : DirAccess = DirAccess.open(base)
+	if dir != null:
+		dir.include_hidden = true
+		dir.list_dir_begin()
+		var entry : String = dir.get_next()
+		while entry != "":
+			if entry != "." && entry != ".." && !keep.has(entry):
+				entries.append({ "path": base.path_join(entry), "is_dir": dir.current_is_dir() && !dir.is_link(base.path_join(entry)) })
+			entry = dir.get_next()
+		dir.list_dir_end()
+
+	var freed : float = 0.0
+	for item : Dictionary in entries:
+		var full : String = str(item["path"])
+		if bool(item["is_dir"]):
+			freed += get_dir_size_mb(full)
+			_remove_dir_recursive(full)
+		else:
+			var f : FileAccess = FileAccess.open(full, FileAccess.READ)
+			if f != null:
+				freed += float(f.get_length()) / (1024.0 * 1024.0)
+				f.close()
+			DirAccess.remove_absolute(full)
 	ensure_dirs()
 	status_changed.emit()
 	return freed
@@ -241,12 +270,15 @@ func _calc_dir_bytes(path : String) -> int:
 	var dir : DirAccess = DirAccess.open(path)
 	if dir == null:
 		return 0
+	dir.include_hidden = true
 	dir.list_dir_begin()
 	var entry : String = dir.get_next()
 	while entry != "":
 		if entry != "." && entry != "..":
 			var full : String = path.path_join(entry)
-			if dir.current_is_dir():
+			if dir.is_link(full):
+				pass # Don't follow symlinks (venv lib64 -> lib would be counted twice)
+			elif dir.current_is_dir():
 				total += _calc_dir_bytes(full)
 			else:
 				var f : FileAccess = FileAccess.open(full, FileAccess.READ)
@@ -289,6 +321,10 @@ func _probe_gpu() -> void:
 
 
 func _start_repo_download() -> void:
+	# Never download over a user-provided folder: extraction wipes the target directory first
+	if get_repo_dir() != ProjectSettings.globalize_path(REPO_DIR):
+		_finish_setup(false, "Custom CorridorKey 2.0 folder '%s' is missing infer.py or corridorkey/runtime.py. Fix or clear it in Module Settings." % get_repo_dir())
+		return
 	setup_status.emit("Step 2/4: Downloading CorridorKey 2.0 source...")
 	setup_progress.emit(12.0)
 	var zip_target : String = ProjectSettings.globalize_path(CACHE_DIR.path_join("corridorkey_master.zip"))
@@ -389,52 +425,55 @@ func _run_install_pipeline() -> void:
 	var custom_py : String = str(Settings.get_module_setting(MODULE_FOLDER, "custom_python_path", "")).strip_edges()
 	var py_to_use : String = custom_py if (!custom_py.is_empty() && FileAccess.file_exists(custom_py)) else venv_py
 
+	# Keep uv's managed Python and wheel cache inside the module folder so Uninstall really removes them
+	OS.set_environment("UV_PYTHON_INSTALL_DIR", ProjectSettings.globalize_path(BASE_USER_DIR.path_join("python")))
+	OS.set_environment("UV_CACHE_DIR", ProjectSettings.globalize_path(BASE_USER_DIR.path_join("uv_cache")))
+
 	_install_thread = Thread.new()
 	_install_thread.start(func() -> void:
+		# Every step runs through _run_tracked, so Cancel / quitting GoZen kills it within ~0.1 s
 		var out : Array = []
 
 		# Step 3: Isolated Python 3.12 venv + PyTorch CUDA + requirements + bundled static ffmpeg
-		if need_venv && custom_py.is_empty():
-			if _cancel_requested:
-				_finish_setup.call_deferred(false, "Setup cancelled.")
-				return
+		# (also when a custom Python path is set but doesn't exist, since py_to_use then falls back to the venv)
+		if need_venv && py_to_use == venv_py:
 			if uv_bin.is_empty():
 				_finish_setup.call_deferred(false, "uv binary not found for venv creation.")
 				return
 
 			setup_status.emit.call_deferred("Step 3/4: Creating isolated Python 3.12 environment...")
 			setup_progress.emit.call_deferred(24.0)
-			out.clear()
-			var code_venv : int = OS.execute(uv_bin, ["venv", "--python", "3.12", "--clear", venv_dir], out, true)
+			var code_venv : int = _run_tracked(uv_bin, PackedStringArray(["venv", "--python", "3.12", "--clear", venv_dir]), out)
+			if _cancel_requested:
+				_finish_setup.call_deferred(false, "Setup cancelled.")
+				return
 			if code_venv != 0:
 				_finish_setup.call_deferred(false, _format_err("uv venv", out, code_venv))
 				return
 
-			if _cancel_requested:
-				_finish_setup.call_deferred(false, "Setup cancelled.")
-				return
 			setup_status.emit.call_deferred("Step 3/4: Installing PyTorch (CUDA) — this takes a few minutes...")
 			setup_progress.emit.call_deferred(38.0)
-			out.clear()
-			var code_torch : int = OS.execute(uv_bin, [
+			var code_torch : int = _run_tracked(uv_bin, PackedStringArray([
 				"pip", "install", "--python", venv_py,
 				"torch", "torchvision",
 				"--index-url", TORCH_CUDA_INDEX,
-			], out, true)
+			]), out)
+			if _cancel_requested:
+				_finish_setup.call_deferred(false, "Setup cancelled.")
+				return
 			if code_torch != 0:
 				_finish_setup.call_deferred(false, _format_err("PyTorch install", out, code_torch))
 				return
 
+			setup_status.emit.call_deferred("Step 3/4: Installing CorridorKey 2.0 dependencies & ffmpeg...")
+			setup_progress.emit.call_deferred(58.0)
+			var req_path : String = _prepare_https_requirements(repo_dir.path_join("requirements.txt"))
+			var code_reqs : int = _run_tracked(uv_bin, PackedStringArray([
+				"pip", "install", "--python", venv_py, "-r", req_path, "imageio-ffmpeg",
+			]), out)
 			if _cancel_requested:
 				_finish_setup.call_deferred(false, "Setup cancelled.")
 				return
-			setup_status.emit.call_deferred("Step 3/4: Installing CorridorKey 2.0 dependencies & ffmpeg...")
-			setup_progress.emit.call_deferred(58.0)
-			out.clear()
-			var req_path : String = _prepare_https_requirements(repo_dir.path_join("requirements.txt"))
-			var code_reqs : int = OS.execute(uv_bin, [
-				"pip", "install", "--python", venv_py, "-r", req_path, "imageio-ffmpeg",
-			], out, true)
 			if code_reqs != 0:
 				_finish_setup.call_deferred(false, _format_err("requirements install", out, code_reqs))
 				return
@@ -446,21 +485,88 @@ func _run_install_pipeline() -> void:
 
 		# Step 4: CorridorKey 2.0 + foundation model weights (~5.5 GB total)
 		if need_weights:
+			setup_status.emit.call_deferred("Step 4/4: Downloading CorridorKey 2.0 & foundation weights (~5.5 GB)...")
+			setup_progress.emit.call_deferred(72.0)
+			var dl_script : String = repo_dir.path_join("scripts/download_weights.py")
+			var code_w : int = _run_tracked(py_to_use, PackedStringArray([dl_script, "--package_root", repo_dir]), out)
 			if _cancel_requested:
 				_finish_setup.call_deferred(false, "Setup cancelled.")
 				return
-			setup_status.emit.call_deferred("Step 4/4: Downloading CorridorKey 2.0 & foundation weights (~5.5 GB)...")
-			setup_progress.emit.call_deferred(72.0)
-			out.clear()
-			var dl_script : String = repo_dir.path_join("scripts/download_weights.py")
-			var code_w : int = OS.execute(py_to_use, [dl_script, "--package_root", repo_dir], out, true)
 			if code_w != 0:
 				_finish_setup.call_deferred(false, _format_err("download_weights.py", out, code_w))
 				return
 
+		if _cancel_requested:
+			_finish_setup.call_deferred(false, "Setup cancelled.")
+			return
 		setup_progress.emit.call_deferred(100.0)
 		_finish_setup.call_deferred(true, "CorridorKey 2.0 is installed and ready!")
 	)
+
+
+func _run_tracked(bin : String, args : PackedStringArray, out : Array) -> int:
+	# Install-thread helper: runs a step as a killable child process instead of a blocking OS.execute,
+	# so Cancel and quitting GoZen stop it. Fills out with [stdout tail, stderr tail]; returns -1 if killed.
+	out.clear()
+	if _cancel_requested:
+		return -1
+	var info : Dictionary = OS.execute_with_pipe(bin, args, false)
+	if info.is_empty():
+		out.append("could not start %s" % bin.get_file())
+		return -1
+
+	var pid : int = int(info["pid"])
+	var stdio : FileAccess = info["stdio"] as FileAccess
+	var stderr : FileAccess = info["stderr"] as FileAccess
+	var std_tail := PackedByteArray()
+	var err_tail := PackedByteArray()
+	var exit_code : int = -1
+	while true:
+		# Keep draining both pipes so a chatty pip/uv never blocks on a full pipe
+		std_tail = _keep_tail(std_tail, _drain_pipe(stdio))
+		err_tail = _keep_tail(err_tail, _drain_pipe(stderr))
+		if _cancel_requested:
+			OS.kill(pid) # Also reaps the child, so don't query its status afterwards
+			break
+		if !OS.is_process_running(pid):
+			std_tail = _keep_tail(std_tail, _drain_pipe(stdio))
+			err_tail = _keep_tail(err_tail, _drain_pipe(stderr))
+			exit_code = OS.get_process_exit_code(pid)
+			break
+		OS.delay_msec(100)
+
+	if stdio != null: stdio.close()
+	if stderr != null: stderr.close()
+	out.append(std_tail.get_string_from_utf8())
+	out.append(err_tail.get_string_from_utf8())
+	return exit_code
+
+
+func _drain_pipe(pipe : FileAccess) -> PackedByteArray:
+	var result := PackedByteArray()
+	if pipe == null:
+		return result
+	while true:
+		var chunk : PackedByteArray = pipe.get_buffer(PIPE_CHUNK_BYTES)
+		if chunk.is_empty():
+			break
+		result.append_array(chunk)
+		if chunk.size() < PIPE_CHUNK_BYTES:
+			break
+	return result
+
+
+func _keep_tail(buffer : PackedByteArray, chunk : PackedByteArray) -> PackedByteArray:
+	# Only the end of the output is used (for error messages), so cap memory use
+	if chunk.is_empty():
+		return buffer
+	buffer.append_array(chunk)
+	if buffer.size() <= OUTPUT_TAIL_BYTES:
+		return buffer
+	var start : int = buffer.size() - OUTPUT_TAIL_BYTES
+	while start < buffer.size() && (buffer[start] & 0xC0) == 0x80:
+		start += 1 # Don't start inside a UTF-8 sequence
+	return buffer.slice(start)
 
 
 func _prepare_https_requirements(req_path : String) -> String:
@@ -537,14 +643,17 @@ func _remove_dir_recursive(path : String) -> void:
 	var dir : DirAccess = DirAccess.open(path)
 	if dir == null:
 		return
+	# Hidden entries (.deps_ready, .cache/, .gitignore) must go too or the folder can't be removed
+	dir.include_hidden = true
 	dir.list_dir_begin()
 	var entry : String = dir.get_next()
 	while entry != "":
 		if entry != "." && entry != "..":
 			var full : String = path.path_join(entry)
-			if dir.current_is_dir():
+			if dir.current_is_dir() && !dir.is_link(full):
 				_remove_dir_recursive(full)
 			else:
+				# Symlinks are unlinked, never followed into their target
 				DirAccess.remove_absolute(full)
 		entry = dir.get_next()
 	dir.list_dir_end()
@@ -665,7 +774,7 @@ func _on_download_completed(result : int, response_code : int, _headers : Packed
 			return
 		_run_install_pipeline()
 	elif post_action == "extract_repo":
-		var repo_dir : String = get_repo_dir()
+		var repo_dir : String = ProjectSettings.globalize_path(REPO_DIR)
 		_remove_dir_recursive(repo_dir)
 		DirAccess.make_dir_recursive_absolute(repo_dir)
 		var ok : bool = _extract_zip(target, repo_dir, false)

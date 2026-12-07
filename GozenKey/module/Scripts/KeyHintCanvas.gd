@@ -33,7 +33,7 @@ var preview_mode : int = 0 # 0 = Paint Hints, 1 = Checker, 2 = Alpha, 3 = Cutout
 var _frame_tex : ImageTexture = null
 var _frame_size : Vector2i = Vector2i(16, 9)
 var _mask_img : Image = null
-var _overlay_img : Image = null # Persistent RGBA8 mirror for fast in-place GPU texture updates
+var _overlay_img : Image = null # Persistent LA8 mirror (white, alpha = mask) for fast in-place GPU texture updates
 var _mask_tex : ImageTexture = null
 var _onion_tex : ImageTexture = null
 var _preview_textures : Dictionary = {} # "checker" / "alpha" / "cutout" -> ImageTexture
@@ -252,10 +252,10 @@ func get_mask_image() -> Image:
 func has_any_mask_pixels() -> bool:
 	if _mask_img == null:
 		return false
-	for b : int in _mask_img.get_data():
-		if b > 10:
-			return true
-	return false
+	# The overlay mirrors the mask in its alpha channel; get_used_rect() scans it natively
+	if _overlay_img == null:
+		_rebuild_overlay_from_mask()
+	return _overlay_img != null && _overlay_img.get_used_rect().has_area()
 
 
 func clear_mask() -> void:
@@ -427,19 +427,17 @@ func _build_alpha_texture(l8 : Image) -> ImageTexture:
 
 
 func _l8_to_white_alpha(l8 : Image) -> Image:
-	# Convert L8 mask into white RGBA8 where alpha = mask luminance for clean tinted overlay
-	var w : int = l8.get_width()
-	var h : int = l8.get_height()
-	var src : PackedByteArray = l8.get_data()
-	var rgba := PackedByteArray()
-	rgba.resize(w * h * 4)
-	for i : int in range(w * h):
-		var idx : int = i * 4
-		rgba[idx] = 255
-		rgba[idx + 1] = 255
-		rgba[idx + 2] = 255
-		rgba[idx + 3] = src[i]
-	return Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, rgba)
+	# Convert L8 mask into white LA8 where alpha = mask value, for a clean tinted overlay.
+	# All native ops (no per-pixel GDScript loop): L8 -> LA8 gives [L, 255] per pixel, and
+	# shifting the bytes by one turns that into [255, L].
+	var la : Image = l8.duplicate() as Image
+	if la.get_format() != Image.FORMAT_L8:
+		la.convert(Image.FORMAT_L8)
+	la.convert(Image.FORMAT_LA8)
+	var data : PackedByteArray = la.get_data()
+	var shifted := PackedByteArray([255])
+	shifted.append_array(data.slice(0, data.size() - 1))
+	return Image.create_from_data(la.get_width(), la.get_height(), false, Image.FORMAT_LA8, shifted)
 
 
 func _draw_zoom_badge() -> void:
@@ -453,11 +451,17 @@ func _draw_zoom_badge() -> void:
 
 
 func _draw_checker_bg(rect : Rect2) -> void:
+	# Only draw cells inside the visible area: a zoomed-in rect can span hundreds of thousands of cells
+	var vis : Rect2 = rect.intersection(Rect2(Vector2.ZERO, size))
+	if vis.size.x <= 0.0 || vis.size.y <= 0.0:
+		return
 	var cell : float = 12.0
-	var cols : int = int(ceil(rect.size.x / cell))
-	var rows : int = int(ceil(rect.size.y / cell))
-	for r : int in range(rows):
-		for c : int in range(cols):
+	var c0 : int = int(floor((vis.position.x - rect.position.x) / cell))
+	var c1 : int = int(ceil((vis.end.x - rect.position.x) / cell))
+	var r0 : int = int(floor((vis.position.y - rect.position.y) / cell))
+	var r1 : int = int(ceil((vis.end.y - rect.position.y) / cell))
+	for r : int in range(r0, r1):
+		for c : int in range(c0, c1):
 			var col : Color = Color(0.28, 0.28, 0.30) if ((r + c) % 2 == 0) else Color(0.18, 0.18, 0.20)
 			var rx : float = rect.position.x + float(c) * cell
 			var ry : float = rect.position.y + float(r) * cell

@@ -92,6 +92,7 @@ func run_preview_frame(
 	_start_job("Previewing frame %d..." % source_frame, "preview", python_bin, args, {
 		"work_dir": work_dir,
 		"source_frame": source_frame,
+		"video_path": video_path,
 	})
 
 
@@ -215,16 +216,28 @@ static func apply_keyed_outputs(output_map : Dictionary, apply_mode : int, src :
 		var clip : ClipData = ClipLogic.get_data(clip_id)
 		clip.file = primary_file.id
 		if trimmed:
-			clip.begin = 0
+			# Output frame 0 is the source In frame: keep it at the timeline frame where the clip showed that frame
+			var in_offset : int = int(src.get("in_offset_tl", 0))
+			if in_offset > 0:
+				TrackLogic.remove_clip_from_track(clip.track, clip)
+				clip.start += in_offset
+				clip.duration = maxi(1, clip.duration - in_offset)
+				TrackLogic.add_clip_to_track(clip.track, clip)
+				clip.begin = 0
+			else:
+				clip.begin = -in_offset
 			if primary_file.duration > 0:
-				clip.duration = mini(clip.duration, primary_file.duration)
+				clip.duration = clampi(clip.duration, 1, maxi(1, primary_file.duration - clip.begin))
 		Project.unsaved_changes = true
-		ClipLogic.updated.emit(clip)
+		Project.update_timeline_end.call_deferred()
+		ClipLogic.updated.emit()
 		return "Replaced clip with '%s'." % primary_file.nickname
 
 	# Track 0 is topmost in GoZen, so prefer placing above the source clip
+	if clip_id != -1 && ClipLogic.has(clip_id):
+		clip_track = ClipLogic.get_data(clip_id).track
 	var dur : int = primary_file.duration if primary_file.duration > 0 else maxi(1, int(src.get("num_frames", 60)))
-	var target_track : int = _find_free_track_above(clip_start, dur, clip_track)
+	var target_track : int = _find_free_track_above(clip_start, dur, clip_track, clip_id != -1 && ClipLogic.has(clip_id))
 
 	var req := RequestClipAdd.new()
 	req.file = primary_file
@@ -235,7 +248,7 @@ static func apply_keyed_outputs(output_map : Dictionary, apply_mode : int, src :
 	return "Added '%s' on Track %d." % [primary_file.nickname, target_track]
 
 
-static func _find_free_track_above(start_frame : int, duration : int, preferred_below : int) -> int:
+static func _find_free_track_above(start_frame : int, duration : int, preferred_below : int, has_source_clip : bool) -> int:
 	var track_count : int = TrackLogic.tracks.size() if TrackLogic.tracks != null else 0
 	var end_frame : int = start_frame + duration
 
@@ -245,12 +258,17 @@ static func _find_free_track_above(start_frame : int, duration : int, preferred_
 		if _is_track_free(t, start_frame, end_frame):
 			return t
 
-	# Otherwise check any free track
+	if has_source_clip:
+		# No free track above: insert an empty track directly above the source so the cutout stays on top of it
+		TrackLogic.add_track(upper_limit)
+		return upper_limit
+
+	# Media-pool source: any free track, otherwise a new track at the end (ClipLogic.add creates it)
 	for t : int in range(track_count):
 		if _is_track_free(t, start_frame, end_frame):
 			return t
 
-	return 0
+	return track_count
 
 
 static func _is_track_free(track_idx : int, start_frame : int, end_frame : int) -> bool:
@@ -401,6 +419,22 @@ def resolve_ffmpeg(ffmpeg_bin: str) -> str:
     return "ffmpeg"
 
 
+def load_hint_native(rt, png_path: str, meta, tmp_dir: Path):
+    # Painted hints are stored at mask resolution (max 1024 wide); CorridorKey requires native-size hints
+    import cv2
+    img = cv2.imread(str(png_path), cv2.IMREAD_UNCHANGED)
+    if img is None:
+        raise FileNotFoundError(png_path)
+    h, w = meta["native_hw"]
+    if tuple(img.shape[:2]) != (int(h), int(w)):
+        img = cv2.resize(img, (int(w), int(h)), interpolation=cv2.INTER_LINEAR)
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        resized = tmp_dir / ("native_" + Path(png_path).name)
+        cv2.imwrite(str(resized), img)
+        png_path = str(resized)
+    return rt.load_initial_hint_frame(str(png_path), meta)
+
+
 def _probe_fps(video_path: str) -> float:
     import cv2
     cap = cv2.VideoCapture(video_path)
@@ -524,6 +558,7 @@ def run_sparse_hann_stage1(
             hint_c = hint_cpu.to(device, non_blocking=True)
             hint_quality_c = hint_quality_cpu.to(device, non_blocking=True)
 
+            ff = rgb_found = rgb_radio = rgb_moge = None
             if foundation_paths is None:
                 rgb_found = display_chunk.unsqueeze(0).to(device, non_blocking=True)
                 rgb_radio, rgb_moge = rt._build_foundation_inputs(rgb_found)
@@ -572,8 +607,9 @@ def run_sparse_hann_stage1(
                     live_w[t_abs] += float(w_np[j])
 
             next_start = starts[i + 1] if i + 1 < len(starts) else T_all
-            del s1, baton_gpu, weighted, cradio_feat, moge_feat, rvm_feat
+            del s1, baton_gpu, weighted, ff, rgb_found, rgb_radio, rgb_moge, cradio_feat, moge_feat, rvm_feat
             del rgb_c, hint_c, hint_quality_c, hint_cpu, hint_quality_cpu
+            del model_chunk, display_chunk, _review_chunk
             flush_before(next_start)
 
         torch.cuda.synchronize()
@@ -624,7 +660,7 @@ def run_preview(args, rt) -> None:
     hint_cpu = torch.zeros(1, 1, 1, H, W, dtype=torch.bfloat16)
     hint_quality_cpu = torch.full((1, 1), -1.0, dtype=torch.bfloat16)
     if args.preview_hint and os.path.isfile(args.preview_hint):
-        h_tensor = rt.load_initial_hint_frame(args.preview_hint, meta)
+        h_tensor = load_hint_native(rt, args.preview_hint, meta, out_dir / "hints_native")
         hint_cpu[0, 0] = h_tensor.to(dtype=torch.bfloat16)
         hint_quality_cpu[0, 0] = float(args.hint_quality)
 
@@ -762,7 +798,7 @@ def run_full_key(args, rt) -> None:
         for k_str, png_path in raw_map.items():
             f_idx = int(k_str)
             if 0 <= f_idx < T_all and os.path.isfile(png_path):
-                sparse_hints[f_idx] = rt.load_initial_hint_frame(png_path, meta)
+                sparse_hints[f_idx] = load_hint_native(rt, png_path, meta, work_dir / "hints_native")
 
     writer_cfg = rt.WriterConfig(ffmpeg_bin=args.ffmpeg_bin, codec="libx264", crf=12, preset="fast", pix_fmt="yuv444p10le", threads=4)
     checker_t = torch.from_numpy(rt.make_checker(H_out, W_out))
@@ -793,7 +829,7 @@ def run_full_key(args, rt) -> None:
         rvm_feat_path = None
         if model.foundations.rvm is not None:
             report(args.progress_file, 18.0, "Running temporal motion prepass...")
-            rt.precompute_rvm_to_memmap(model, input_path, meta, rvm_path, chunk=max(1, min(int(cfg.hann_chunk), 16)), reader_kind="video")
+            rt.precompute_rvm_to_memmap(model, input_path, meta, rvm_path, chunk=max(1, min(int(cfg.hann_chunk), 8)), reader_kind="video")
             rvm_feat_path = rvm_path
 
         foundation_paths = None
