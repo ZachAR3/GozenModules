@@ -167,6 +167,22 @@ func use_bidirectional_hints() -> bool:
 	return bool(Settings.get_module_setting(MODULE_FOLDER, "bidirectional_hints", true))
 
 
+# Minimum GPU VRAM by source pixel count, matching the README table
+func get_required_vram_gb(res : Vector2i) -> float:
+	var pixels : int = res.x * res.y
+	if pixels <= 2560 * 1440:
+		return 4.0
+	return 6.0 if pixels <= 3840 * 2160 else 8.0
+
+
+func get_vram_error(res : Vector2i) -> String:
+	var need : float = get_required_vram_gb(res)
+	# Cards report slightly under their marketed size (4 GB shows as ~3.9 GB), unknown VRAM is never blocked
+	if gpu_vram_gb <= 0.0 || gpu_vram_gb + 0.3 >= need:
+		return ""
+	return "%dx%d needs a %d GB+ GPU (detected %.1f GB). Use a lower resolution copy of the clip." % [res.x, res.y, int(need), gpu_vram_gb]
+
+
 func start_full_setup() -> void:
 	if _is_installing:
 		NotificationManager.warning("GoZen Key: Setup is already running.")

@@ -38,6 +38,7 @@ var _hint_dirs_project_id : int = 0
 var _updating_frame_ui : bool = false
 var _signals_bound : bool = false
 var _painter_window : Window = null
+var _error_details : String = ""
 
 
 func _init() -> void:
@@ -137,6 +138,12 @@ func _wire_ui() -> void:
 		_hint_canvas.queue_redraw())
 	%DespillSlider.value_changed.connect(func(v : float) -> void: %DespillLabel.text = "Despill: %.2f" % v)
 	%RunKeyBtn.pressed.connect(_on_run_key_pressed)
+	%JobStatusLabel.mouse_filter = Control.MOUSE_FILTER_STOP
+	%JobStatusLabel.gui_input.connect(func(event : InputEvent) -> void:
+		var mb := event as InputEventMouseButton
+		if mb != null && mb.pressed && mb.button_index == MOUSE_BUTTON_LEFT && !_error_details.is_empty():
+			DisplayServer.clipboard_set(_error_details)
+			NotificationManager.info("GoZen Key: Copied full error to clipboard."))
 	%CancelJobBtn.pressed.connect(func() -> void:
 		if KeyRuntime.instance != null:
 			KeyRuntime.instance.runner.cancel_job())
@@ -163,7 +170,7 @@ func _try_bind_runtime() -> void:
 	rt.runner.job_started.connect(func(lbl : String) -> void:
 		%JobProgress.visible = true
 		%JobProgress.value = 1.0
-		%JobStatusLabel.text = lbl
+		_set_job_status(lbl)
 		_update_action_buttons())
 	rt.runner.job_progress.connect(func(pct : float, msg : String) -> void:
 		%JobProgress.value = pct
@@ -675,8 +682,24 @@ func _on_clear_all_hints() -> void:
 	_rebuild_hint_chips()
 
 
+func _set_job_status(text : String, details : String = "") -> void:
+	_error_details = details
+	var copyable : bool = !details.is_empty()
+	%JobStatusLabel.text = text + ("\n(Click to copy full error)" if copyable else "")
+	%JobStatusLabel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if copyable else Control.CURSOR_ARROW
+
+
+func _is_vram_blocked() -> bool:
+	var err : String = KeyRuntime.instance.tools.get_vram_error(_video_res)
+	if err.is_empty():
+		return false
+	_set_job_status(err)
+	NotificationManager.warning("GoZen Key: " + err)
+	return true
+
+
 func _on_preview_frame_pressed() -> void:
-	if _active_src.is_empty() || KeyRuntime.instance == null:
+	if _active_src.is_empty() || KeyRuntime.instance == null || _is_vram_blocked():
 		return
 	var tools : Node = KeyRuntime.instance.tools
 	var trust : float = TRUST_VALUES[clampi(%TrustPresetOption.selected, 0, TRUST_VALUES.size() - 1)]
@@ -687,7 +710,7 @@ func _on_preview_frame_pressed() -> void:
 
 
 func _on_run_key_pressed() -> void:
-	if _active_src.is_empty() || KeyRuntime.instance == null:
+	if _active_src.is_empty() || KeyRuntime.instance == null || _is_vram_blocked():
 		return
 	var outputs := PackedStringArray()
 	for pair : Array in [[%OutCutoutCheck, "cutout"], [%OutAlphaCheck, "alpha"], [%OutFgCheck, "fg"], [%OutCheckerCheck, "checker"]]:
@@ -709,7 +732,7 @@ func _on_job_finished(job_type : String, success : bool, payload : Dictionary) -
 	_update_action_buttons()
 	if !success:
 		var err : String = str(payload.get("error", "Unknown error"))
-		%JobStatusLabel.text = err
+		_set_job_status(err, str(payload.get("details", "")))
 		NotificationManager.error("GoZen Key: " + err)
 		return
 	if job_type == "preview":

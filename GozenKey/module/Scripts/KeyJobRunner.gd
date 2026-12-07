@@ -246,7 +246,7 @@ func _start_job(label : String, job_type : String, python_bin : String, args : P
 		if code != 0:
 			var lines : PackedStringArray = FileAccess.get_file_as_string(out_log).strip_edges().split("\n", false) if FileAccess.file_exists(out_log) else PackedStringArray()
 			var msg : String = ("CorridorKey error (%d): %s" % [code, lines[lines.size() - 1].left(260)]) if !lines.is_empty() else "CorridorKey exited with code %d." % code
-			_finish_job.call_deferred(job_type, false, { "error": msg })
+			_finish_job.call_deferred(job_type, false, { "error": msg, "details": "\n".join(lines.slice(-40)) })
 			return
 
 		var payload : Dictionary = extra.duplicate()
@@ -610,7 +610,8 @@ def run_full_key(args, rt) -> None:
             foundation_paths = rt.precompute_foundations_to_memmap(model, input_path, meta, cfg.temp_dir / "foundation", chunk=int(cfg.low_vram_foundation_chunk), reader_kind="video")
             model.foundations.cpu()
             model.stage2.cpu()
-            model.stage1.cuda()
+            # Stage 1 already runs under bf16 autocast, so bf16 weights save ~0.9 GB for 4 GB cards
+            model.stage1.to("cuda", dtype=torch.bfloat16)
         else:
             model.stage2.cuda().eval()
         torch.cuda.empty_cache()

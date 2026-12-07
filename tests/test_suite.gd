@@ -357,6 +357,18 @@ func _test_gozen_key() -> void:
 	_assert(rt.tools._build_torch_install_args("/tmp/py", "rocm").has(rt.tools.TORCH_ROCM_LINUX_INDEX), "ROCm torch install args use rocm6.4 index")
 	_assert(rt.tools._build_torch_install_args("/tmp/py", "cuda").has(rt.tools.TORCH_CUDA_INDEX), "CUDA torch install args use cu128 index")
 
+	# Resolution vs VRAM tiers
+	var prev_vram : float = rt.tools.gpu_vram_gb
+	rt.tools.gpu_vram_gb = 3.9
+	_assert(rt.tools.get_vram_error(Vector2i(2560, 1440)).is_empty() && !rt.tools.get_vram_error(Vector2i(3840, 2160)).is_empty(),
+			"4 GB GPU allows 1440p and blocks 4K")
+	rt.tools.gpu_vram_gb = 6.0
+	_assert(rt.tools.get_vram_error(Vector2i(3840, 2160)).is_empty() && !rt.tools.get_vram_error(Vector2i(6144, 3456)).is_empty(),
+			"6 GB GPU allows 4K and blocks above 4K")
+	rt.tools.gpu_vram_gb = 0.0
+	_assert(rt.tools.get_vram_error(Vector2i(7680, 4320)).is_empty(), "Unknown VRAM never blocks a resolution")
+	rt.tools.gpu_vram_gb = prev_vram
+
 	# HintCanvas tests (independent of ffmpeg)
 	var canvas : Control = panel.get_node("%HintCanvas")
 	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
