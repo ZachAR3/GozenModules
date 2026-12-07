@@ -118,7 +118,7 @@ func _populate_static_options() -> void:
 	_language_edit.text = str(Settings.get_module_setting(MODULE_FOLDER, "default_language", "en"))
 
 	_denoise_mode_selector.clear()
-	_denoise_mode_selector.add_item("Replace Clip Audio — ATO (Recommended)", 0)
+	_denoise_mode_selector.add_item("Replace Clip Audio - ATO (Recommended)", 0)
 	_denoise_mode_selector.add_item("Add Synced Audio Track", 1)
 	_denoise_mode_selector.add_item("Import to Media Pool Only", 2)
 	_denoise_mode_selector.select(clampi(int(Settings.get_module_setting(MODULE_FOLDER, "default_denoise_mode", 0)), 0, 2))

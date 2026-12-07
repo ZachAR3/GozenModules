@@ -338,7 +338,7 @@ size_flags_horizontal = 3
 
 [node name="DFName" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/DFRow/DFInfo"]
 layout_mode = 2
-text = "DeepFilterNet — Voice Denoise (MIT / Apache-2.0)"
+text = "DeepFilterNet - Voice Denoise (MIT / Apache-2.0)"
 
 [node name="DeepFilterStatus" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/DFRow/DFInfo"]
 unique_name_in_owner = true
@@ -366,7 +366,7 @@ size_flags_horizontal = 3
 
 [node name="WhisperBinName" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/WhisperBinRow/WhisperBinInfo"]
 layout_mode = 2
-text = "whisper.cpp CLI — Transcription Engine (MIT)"
+text = "whisper.cpp CLI - Transcription Engine (MIT)"
 
 [node name="WhisperBinStatus" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/WhisperBinRow/WhisperBinInfo"]
 unique_name_in_owner = true
@@ -427,7 +427,7 @@ size_flags_horizontal = 3
 
 [node name="DemucsName" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/DemucsRow/DemucsInfo"]
 layout_mode = 2
-text = "Demucs — Stem Splitter (MIT)"
+text = "Demucs - Stem Splitter (MIT)"
 
 [node name="DemucsStatus" type="Label" parent="Margin/VBox/Tabs/Setup/VBox/DemucsRow/DemucsInfo"]
 unique_name_in_owner = true

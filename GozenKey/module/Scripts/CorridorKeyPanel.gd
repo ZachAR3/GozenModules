@@ -252,14 +252,14 @@ func _refresh_setup_ui() -> void:
 		return
 
 	if ready:
-		_setup_status_label.text = "Ready  •  GPU: %s" % gpu_text
+		_setup_status_label.text = "Ready | GPU: %s" % gpu_text
 		_setup_btn.visible = false
 	else:
 		var missing : PackedStringArray = PackedStringArray()
 		if !tools.is_repo_ready(): missing.append("CorridorKey 2.0")
 		if !tools.is_venv_ready(): missing.append("Python/PyTorch env")
 		if !tools.are_weights_ready(): missing.append("Model weights (~5.5 GB)")
-		_setup_status_label.text = "GPU: %s  •  Needs: %s" % [gpu_text, ", ".join(missing)]
+		_setup_status_label.text = "GPU: %s | Needs: %s" % [gpu_text, ", ".join(missing)]
 		_setup_btn.visible = true
 		_setup_btn.disabled = false
 		_setup_btn.text = "Install CorridorKey 2.0 & Weights"
@@ -452,7 +452,7 @@ func _sync_active_range_fields() -> void:
 	var base : String = str(_active_src["base_name"])
 	_active_src["output_stem"] = "%s_f%d-%d" % [base, s, e] if is_subrange else base
 
-	_source_info_label.text = "%dx%d  •  %.2f fps  •  Keying %d frames (src %d–%d of %d)" % [
+	_source_info_label.text = "%dx%d | %.2f fps | Keying %d frames (src %d-%d of %d)" % [
 		_video_res.x, _video_res.y, _video_fps, count, s, e, _video_total_frames,
 	]
 
@@ -765,7 +765,7 @@ func _on_toggle_fullscreen_painter() -> void:
 		return
 
 	var win := Window.new()
-	win.title = "CorridorKey 2.0 — Hint Painter (Esc to close)"
+	win.title = "CorridorKey 2.0 - Hint Painter (Esc to close)"
 	win.transient = true
 	win.min_size = Vector2i(800, 560)
 
@@ -792,7 +792,7 @@ func _on_toggle_fullscreen_painter() -> void:
 
 	var top_bar := HBoxContainer.new()
 	var help_lbl := Label.new()
-	help_lbl.text = "Left: Paint  •  Right: Erase  •  Wheel: Brush  •  Ctrl+Wheel: Zoom  •  Mid-Drag: Pan  •  0: Reset  •  Ctrl+Z: Undo  •  Esc: Close"
+	help_lbl.text = "Left: Paint | Right: Erase | Wheel: Brush | Ctrl+Wheel: Zoom | Mid-Drag: Pan | 0: Reset | Ctrl+Z: Undo | Esc: Close"
 	help_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var close_btn := Button.new()
 	close_btn.text = "Done"

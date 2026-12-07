@@ -239,7 +239,7 @@ static func _draw_memory_struct(
 	var header_fs : int = maxi(13, int(round(24.0 * scale_f)))
 	var header_txt : String = "Step %d / %d" % [step_idx + 1, steps.size()]
 	if !note.is_empty():
-		header_txt += "   —   " + note
+		header_txt += "   -   " + note
 	canvas.draw_string(ui_font, Vector2(body.position.x + 48.0 * scale_f, body.position.y + 48.0 * scale_f), header_txt, HORIZONTAL_ALIGNMENT_LEFT, body.size.x - 96.0 * scale_f, header_fs, pal["text"] as Color)
 
 	var n : int = items.size()

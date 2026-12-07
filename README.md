@@ -32,7 +32,7 @@ A collection of custom modules for [GoZen](https://github.com/VoylinsGamedevJour
 ## Installation
 
 1. Download the `.gzmodule` file(s) you want from the [latest release](https://github.com/ZachAR3/GozenModules/releases/latest).
-2. In GoZen, go to **Preferences → Module Manager** and install each `.gzmodule` (or copy them into `~/.config/gozen/modules/`).
+2. In GoZen, go to **Preferences > Module Manager** and install each `.gzmodule` (or copy them into `~/.config/gozen/modules/`).
 3. Restart GoZen.
 
 ## Building from Source

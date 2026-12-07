@@ -57,7 +57,7 @@ static func draw(
 	var scale_f : float = clampf(rect.size.y / 1080.0, 0.35, 2.5)
 	var title : String = str(cfg.get("title", "player_controller.gd"))
 	var lang_idx : int = int(cfg.get("language", 0))
-	var header_title : String = "%s  —  %s" % [title, LANGUAGES[clampi(lang_idx, 0, LANGUAGES.size() - 1)]]
+	var header_title : String = "%s  -  %s" % [title, LANGUAGES[clampi(lang_idx, 0, LANGUAGES.size() - 1)]]
 
 	var pad : float = 56.0 * scale_f
 	var card_rect := Rect2(rect.position + Vector2(pad, pad), rect.size - Vector2(pad * 2.0, pad * 2.0))

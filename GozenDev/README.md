@@ -2,7 +2,7 @@
 
 A flexible, data-driven Game Dev, Programming, CS, and Math visualizer module for [GoZen](https://github.com/VoylinsGamedevJourney/gozen).
 
-Create animated code blocks, before/after code diffs, 2D function & vector/matrix plots, custom node graphs, step-by-step memory/data-structure diagrams, custom 2D vector canvases, and charts directly on GoZen's timeline — 100% offline with zero external dependencies.
+Create animated code blocks, before/after code diffs, 2D function & vector/matrix plots, custom node graphs, step-by-step memory/data-structure diagrams, custom 2D vector canvases, and charts directly on GoZen's timeline, completely offline with zero external dependencies.
 
 ![Code & Diff](screenshots/code_diff_panel.png)
 
@@ -11,13 +11,13 @@ Create animated code blocks, before/after code diffs, 2D function & vector/matri
 - **Code & Diff**
   - Syntax highlighting for **GDScript, C#, C++, Python, Rust, GLSL, JavaScript/TS**, and plain text.
   - **Single Code Mode** with Line-by-Line reveal, Typing Cursor animation, line numbers, and Focus Line spotlighting (keyframeable in Effects).
-  - **Animated Before → After Diff** with LCS line diffing, red `-` strikethroughs, green `+` insertions, and optional collapsed-removed transition.
+  - **Animated Before / After Diff** with LCS line diffing, red `-` strikethroughs, green `+` insertions, and optional collapsed-removed transition.
 - **Math & Vectors**
   - **2D Function Plotter** powered by Godot's `Expression` evaluator (plot up to 4 curves with `x`, `t`, `sin`, `cos`, `pow`, `sqrt`, `lerp`, `PI`).
   - **2D Vectors & Linear Algebra** with custom vectors, optional tip-to-tail `A + B`, live dot product readout, and customizable animated 2×2 matrix transforms (`a, b, c, d`).
   - **Formula / Equation Cards** with automatic Unicode math formatting (`^2`, `sqrt`, `pi`, `theta`, `->`, `<=`, `>=`, `!=`).
 - **Diagrams (Data-Driven)**
-  - **Node Graph / Flowchart**: define any graph with `From -> To : label` lines, choose **Flow (Left → Right)**, **Hierarchy (Top → Down)**, or **Circle** layout, and optionally animate any custom active path.
+  - **Node Graph / Flowchart**: define any graph with `From -> To : label` lines, choose **Flow (Left to Right)**, **Hierarchy (Top to Down)**, or **Circle** layout, and optionally animate any custom active path.
   - **Memory & Data Structures**: script any step-by-step **Array / Memory Cells**, **Linked List**, or **Vertical Stack** animation using simple lines (`[10, 24, 38] | hi=0,2 | ptr=0:L | Caption`).
   - **Custom 2D Grid / Tilemap**: draw any ASCII grid (`.` empty, `#` wall, `S` start, `G` goal, `~` water, `X` highlight) with optional **A\***, **BFS**, or **Static/Reveal** playback.
 - **Overlays & Charts (Data-Driven)**
@@ -46,8 +46,8 @@ Create animated code blocks, before/after code diffs, 2D function & vector/matri
 ## Installation
 
 1. Download `gozen_dev.gzmodule` from Releases (or build it below).
-2. In GoZen, open **Preferences → Module Manager** and install `gozen_dev.gzmodule` (or copy it into `~/.config/gozen/modules/`).
-3. Restart GoZen — the **DevSuite** tab automatically docks in the right-side panel next to **EffectsPanel**.
+2. In GoZen, open **Preferences > Module Manager** and install `gozen_dev.gzmodule` (or copy it into `~/.config/gozen/modules/`).
+3. Restart GoZen. The **DevSuite** tab automatically docks in the right-side panel next to **EffectsPanel**.
 
 ## Usage
 

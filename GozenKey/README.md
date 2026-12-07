@@ -1,6 +1,6 @@
 # GoZen Key
 
-A self-contained [CorridorKey 2.0](https://github.com/nikopueringer/CorridorKey2.0) AI keying & rotoscoping module for [GoZen](https://codeberg.org/gozen/gozen) — adds rough hint painting, multi-frame sparse hints, single-frame test previews, and transparent RGBA ProRes 4444 cutout output directly inside a right-side GoZen panel.
+A self-contained [CorridorKey 2.0](https://github.com/nikopueringer/CorridorKey2.0) AI keying & rotoscoping module for [GoZen](https://codeberg.org/gozen/gozen) that adds rough hint painting, multi-frame sparse hints, single-frame test previews, and transparent RGBA ProRes 4444 cutout output directly inside a right-side GoZen panel.
 
 ![CorridorKey panel](screenshots/corridorkey_panel.png)
 
@@ -25,12 +25,12 @@ This outputs `gozen_key.gzmodule` in the folder root.
 1. **One-click setup:** Open **CorridorKey** and click **Install CorridorKey 2.0 & Weights**. Everything installs into an isolated `user://gozen_key/` environment (`uv`, Python 3.12, CUDA PyTorch, bundled `ffmpeg`, CorridorKey 2.0, and model weights) without touching system Python. Requires an NVIDIA CUDA GPU (4 GB+ VRAM for up to 1440p, 6 GB+ for 4K; **Low-VRAM mode** included).
 2. **Pick source & In/Out range:** Select any video clip on the timeline (or pick a file from **Source**), then optionally set **In** / **Out** source frames (or click **Set** at the current painter frame) to key specific ranges of the same clip separately.
 3. **Paint rough hints (optional):** Scrub frames or click **Playhead** to sync with GoZen, then roughly paint over your subject (`Left-click`: paint, `Right-click`: erase, `Wheel` / `[` `]`: brush size, `Ctrl + Wheel`: zoom with finer brush scaling, `Middle-drag`: pan, `0`: reset view, `Ctrl+Z`: undo). Click **Expand** to paint in a large fullscreen window.
-4. **Multi-frame hints:** Paint rough hints on multiple frames throughout changing shots — **Onion** faintly shows the previous hint, **Copy Prev** copies it for quick touch-ups, and clickable frame chips (`f10`, `f14`, ...) let you jump between hints. Hints save per-project beside your `.gozen` file.
+4. **Multi-frame hints:** Paint rough hints on multiple frames throughout changing shots. **Onion** faintly shows the previous hint, **Copy Prev** copies it for quick touch-ups, and clickable frame chips (`f10`, `f14`, ...) let you jump between hints. Hints save per-project beside your `.gozen` file.
 5. **Preview & key:** Click **Test Frame** to inspect a 1-frame **Checker**, **Alpha**, or **Cutout** preview right in the canvas, tune **Trust** and **Despill**, and click **Key Clip** to import transparent RGBA `.mov` cutouts directly above your clip.
 6. **Cleanup:** Use the **Clean** menu in the header to clear job caches, remove model weights, or uninstall the isolated environment.
 
 ## Third-Party Tools & Licenses
 
-- [CorridorKey 2.0](https://github.com/nikopueringer/CorridorKey2.0) — see upstream repository license
-- Foundation models (C-RADIOv4-SO400M, MoGe-2, RVM small) — fetched directly from their publishers under their respective licenses
-- [uv](https://github.com/astral-sh/uv) & [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) — MIT / Apache-2.0 / BSD
+- [CorridorKey 2.0](https://github.com/nikopueringer/CorridorKey2.0) (see upstream repository license)
+- Foundation models: C-RADIOv4-SO400M, MoGe-2, RVM small (fetched directly from their publishers under their respective licenses)
+- [uv](https://github.com/astral-sh/uv) & [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) (MIT / Apache-2.0 / BSD)

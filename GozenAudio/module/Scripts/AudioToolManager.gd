@@ -19,37 +19,37 @@ const UV_RELEASE_API : String = "https://api.github.com/repos/astral-sh/uv/relea
 # Keys are saved in settings, keep them stable
 const WHISPER_MODELS : Dictionary = {
 	"medium_en": {
-		"label": "Base — English, ~142 MB (Recommended)",
+		"label": "Base (English, ~142 MB, Recommended)",
 		"description": "Recommended: Best balance of speed and accuracy for English voiceovers.",
 		"filename": "ggml-base.en.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin",
 	},
 	"small_en": {
-		"label": "Tiny — English, ~75 MB (Fastest)",
+		"label": "Tiny (English, ~75 MB, Fastest)",
 		"description": "Fastest and smallest model. Good for quick drafts or slower CPUs, lower accuracy.",
 		"filename": "ggml-tiny.en.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin",
 	},
 	"large_en": {
-		"label": "Small — English, ~466 MB (Most Accurate)",
+		"label": "Small (English, ~466 MB, Most Accurate)",
 		"description": "Best English accuracy for technical terms (code/math/game dev), slower on CPU.",
 		"filename": "ggml-small.en.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin",
 	},
 	"medium": {
-		"label": "Base — Multilingual, ~142 MB",
+		"label": "Base (Multilingual, ~142 MB)",
 		"description": "Balanced speed and accuracy for non-English audio (set language to 'auto').",
 		"filename": "ggml-base.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
 	},
 	"small": {
-		"label": "Tiny — Multilingual, ~75 MB (Fastest)",
+		"label": "Tiny (Multilingual, ~75 MB, Fastest)",
 		"description": "Fastest multilingual model with lower accuracy.",
 		"filename": "ggml-tiny.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin",
 	},
 	"large": {
-		"label": "Small — Multilingual, ~466 MB (Most Accurate)",
+		"label": "Small (Multilingual, ~466 MB, Most Accurate)",
 		"description": "Highest multilingual accuracy, slower on CPU.",
 		"filename": "ggml-small.bin",
 		"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",

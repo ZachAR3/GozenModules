@@ -451,7 +451,7 @@ func _run_install_pipeline() -> void:
 				_finish_setup.call_deferred(false, _format_err("uv venv", out, code_venv))
 				return
 
-			setup_status.emit.call_deferred("Step 3/4: Installing PyTorch (CUDA) — this takes a few minutes...")
+			setup_status.emit.call_deferred("Step 3/4: Installing PyTorch (CUDA), this takes a few minutes...")
 			setup_progress.emit.call_deferred(38.0)
 			var code_torch : int = _run_tracked(uv_bin, PackedStringArray([
 				"pip", "install", "--python", venv_py,
