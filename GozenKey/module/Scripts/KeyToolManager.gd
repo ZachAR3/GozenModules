@@ -15,6 +15,16 @@ const CACHE_DIR : String = "user://gozen_key/cache"
 const UV_RELEASE_API : String = "https://api.github.com/repos/astral-sh/uv/releases/latest"
 const CORRIDORKEY_ZIP_URL : String = "https://github.com/nikopueringer/CorridorKey2.0/archive/refs/heads/master.zip"
 const TORCH_CUDA_INDEX : String = "https://download.pytorch.org/whl/cu128"
+const TORCH_ROCM_LINUX_INDEX : String = "https://download.pytorch.org/whl/rocm6.4"
+const TORCH_ROCM_WIN_BASE : String = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/"
+const TORCH_ROCM_WIN_WHEELS : PackedStringArray = [
+	"rocm_sdk_core-7.2.1-py3-none-win_amd64.whl",
+	"rocm_sdk_devel-7.2.1-py3-none-win_amd64.whl",
+	"rocm_sdk_libraries_custom-7.2.1-py3-none-win_amd64.whl",
+	"rocm-7.2.1.tar.gz",
+	"torch-2.9.1%2Brocm7.2.1-cp312-cp312-win_amd64.whl",
+	"torchvision-0.24.1%2Brocm7.2.1-cp312-cp312-win_amd64.whl",
+]
 
 const PIPE_CHUNK_BYTES : int = 16384
 const OUTPUT_TAIL_BYTES : int = 65536
@@ -33,7 +43,8 @@ signal status_changed
 
 var gpu_name : String = ""
 var gpu_vram_gb : float = 0.0
-var has_cuda_gpu : bool = false
+var gpu_vendor : String = "" # "cuda", "rocm", or ""
+var has_supported_gpu : bool = false
 
 
 # Internal variables
@@ -42,6 +53,7 @@ var _http : HTTPRequest = null
 var _meta_http : HTTPRequest = null
 var _poll_timer : Timer = null
 var _install_thread : Thread = null
+var _probe_thread : Thread = null
 
 var _is_installing : bool = false
 var _cancel_requested : bool = false
@@ -80,6 +92,9 @@ func _exit_tree() -> void:
 	if _install_thread != null && _install_thread.is_started():
 		_install_thread.wait_to_finish()
 		_install_thread = null
+	if _probe_thread != null && _probe_thread.is_started():
+		_probe_thread.wait_to_finish()
+		_probe_thread = null
 
 
 # Public API
@@ -138,7 +153,13 @@ func is_venv_ready() -> bool:
 	if !custom.is_empty() && py == custom:
 		return true
 	var marker : String = ProjectSettings.globalize_path(VENV_DIR).path_join(".deps_ready")
-	return FileAccess.file_exists(marker)
+	if !FileAccess.file_exists(marker):
+		return false
+	var installed : String = FileAccess.get_file_as_string(marker).strip_edges().to_lower()
+	# Earlier versions wrote "ok" for CUDA installs
+	if installed == "ok":
+		installed = "cuda"
+	return installed == get_gpu_backend()
 
 
 func are_weights_ready() -> bool:
@@ -159,9 +180,25 @@ func is_fully_ready() -> bool:
 	return is_repo_ready() && is_venv_ready() && are_weights_ready()
 
 
+func get_gpu_backend() -> String:
+	if OS.get_name() == "macOS":
+		return ""
+	var pref : String = str(Settings.get_module_setting(MODULE_FOLDER, "gpu_backend", "auto")).to_lower()
+	if pref == "cuda" || pref == "rocm":
+		return pref
+	return "rocm" if gpu_vendor == "rocm" else "cuda"
+
+
+func get_rocm_gfx_override() -> String:
+	return str(Settings.get_module_setting(MODULE_FOLDER, "rocm_gfx_override", "")).strip_edges()
+
+
 func start_full_setup() -> void:
 	if _is_installing:
 		NotificationManager.warning("GoZen Key: Setup is already running.")
+		return
+	if OS.get_name() == "macOS" && !is_venv_ready():
+		setup_finished.emit(false, "GoZen Key requires an NVIDIA CUDA or AMD ROCm GPU (macOS is not supported).")
 		return
 
 	ensure_dirs()
@@ -293,31 +330,126 @@ func _calc_dir_bytes(path : String) -> int:
 # Internal functions
 
 func _probe_gpu() -> void:
-	var smi_names := PackedStringArray(["nvidia-smi.exe"] if OS.get_name() == "Windows" else ["nvidia-smi"])
-	var smi : String = _find_in_path(smi_names)
-	if !smi.is_empty():
-		var out : Array = []
-		var code : int = OS.execute(smi, ["--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], out, true)
-		if code == 0 && !out.is_empty():
-			var line : String = str(out[0]).strip_edges().split("\n")[0]
-			var parts : PackedStringArray = line.split(",")
-			if parts.size() >= 2:
-				gpu_name = parts[0].strip_edges()
-				gpu_vram_gb = float(parts[1].strip_edges()) / 1024.0
-				has_cuda_gpu = true
-				return
-
-	# Fallback to Godot's GPU adapter name inside Steam Runtime / sandboxes
 	var adapter : String = RenderingServer.get_video_adapter_name().strip_edges()
-	if !adapter.is_empty() && adapter.to_lower().contains("nvidia"):
-		gpu_name = adapter
-		gpu_vram_gb = 0.0
-		has_cuda_gpu = true
+	var os_name : String = OS.get_name()
+
+	if os_name == "macOS":
+		_apply_gpu_probe("macOS is not supported (CUDA or ROCm GPU required)", 0.0, "", false)
 		return
 
-	has_cuda_gpu = false
-	gpu_name = "No NVIDIA GPU detected" if adapter.is_empty() else "%s (CUDA required)" % adapter
-	gpu_vram_gb = 0.0
+	# Set a quick initial value from Godot's adapter so UI isn't blank while CLI probes run
+	if adapter.to_lower().contains("nvidia"):
+		gpu_name = adapter
+		gpu_vendor = "cuda"
+		has_supported_gpu = true
+	else:
+		gpu_name = adapter if !adapter.is_empty() else "Detecting GPU..."
+
+	if _probe_thread != null && _probe_thread.is_started():
+		_probe_thread.wait_to_finish()
+	_probe_thread = Thread.new()
+	_probe_thread.start(func() -> void:
+		var smi_names := PackedStringArray(["nvidia-smi.exe"] if os_name == "Windows" else ["nvidia-smi"])
+		var smi : String = _find_in_path(smi_names)
+		if !smi.is_empty():
+			var out : Array = []
+			var code : int = OS.execute(smi, ["--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], out, false)
+			if code == 0 && !out.is_empty():
+				var line : String = str(out[0]).strip_edges().split("\n")[0]
+				var parts : PackedStringArray = line.split(",")
+				if parts.size() >= 2:
+					_on_gpu_probe_done.call_deferred(parts[0].strip_edges(), float(parts[1].strip_edges()) / 1024.0, "cuda", true)
+					return
+
+		if adapter.to_lower().contains("nvidia"):
+			_on_gpu_probe_done.call_deferred(adapter, 0.0, "cuda", true)
+			return
+
+		if _is_supported_amd_adapter(adapter):
+			if os_name == "Windows":
+				_on_gpu_probe_done.call_deferred(adapter, 0.0, "rocm", true)
+				return
+			if os_name == "Linux":
+				var rocm : Dictionary = _probe_linux_rocm()
+				if bool(rocm["ok"]):
+					_on_gpu_probe_done.call_deferred(adapter, float(rocm["vram_gb"]), "rocm", true)
+					return
+
+		var msg : String = "No NVIDIA/AMD ROCm GPU detected" if adapter.is_empty() else "%s (CUDA or ROCm GPU required)" % adapter
+		_on_gpu_probe_done.call_deferred(msg, 0.0, "", false)
+	)
+
+
+func _on_gpu_probe_done(name_str : String, vram_gb : float, vendor : String, supported : bool) -> void:
+	if _probe_thread != null && _probe_thread.is_started():
+		_probe_thread.wait_to_finish()
+		_probe_thread = null
+	_apply_gpu_probe(name_str, vram_gb, vendor, supported)
+
+
+func _apply_gpu_probe(name_str : String, vram_gb : float, vendor : String, supported : bool) -> void:
+	gpu_name = name_str
+	gpu_vram_gb = vram_gb
+	gpu_vendor = vendor
+	has_supported_gpu = supported
+	status_changed.emit()
+
+
+func _is_supported_amd_adapter(adapter : String) -> bool:
+	var lower : String = adapter.to_lower()
+	if !lower.contains("amd") && !lower.contains("radeon"):
+		return false
+	var os_name : String = OS.get_name()
+	if os_name == "Windows":
+		# Official AMD Windows ROCm wheels support RX 7000 / RX 9000 / PRO W7000
+		for token : String in ["rx 7", "rx 9", "w7"]:
+			if lower.contains(token):
+				return true
+		return false
+	if os_name == "Linux":
+		# Officially supported Linux ROCm discrete GPUs (older cards can opt in via Module Settings)
+		for token : String in ["rx 68", "rx 69", "w68", "w69", "rx 7", "w7", "rx 9", "instinct"]:
+			if lower.contains(token):
+				return true
+		return false
+	return false
+
+
+func _probe_linux_rocm() -> Dictionary:
+	var smi : String = _find_in_path(PackedStringArray(["rocm-smi"]))
+	if !smi.is_empty():
+		var out : Array = []
+		if OS.execute(smi, ["--showmeminfo", "vram", "--csv"], out, false) == 0 && !out.is_empty():
+			var max_bytes : int = 0
+			for raw_line : String in str(out[0]).split("\n", false):
+				var line : String = raw_line.strip_edges()
+				if !line.begins_with("card"): continue
+				var parts : PackedStringArray = line.split(",")
+				if parts.size() >= 2 && parts[1].strip_edges().is_valid_int():
+					max_bytes = maxi(max_bytes, int(parts[1].strip_edges()))
+			if max_bytes > 0:
+				return { "ok": true, "vram_gb": float(max_bytes) / (1024.0 * 1024.0 * 1024.0) }
+
+	var info : String = _find_in_path(PackedStringArray(["rocminfo"]))
+	if !info.is_empty():
+		var out : Array = []
+		if OS.execute(info, [], out, false) == 0:
+			return { "ok": true, "vram_gb": 0.0 }
+
+	return { "ok": false, "vram_gb": 0.0 }
+
+
+func _build_torch_install_args(venv_py : String, backend : String) -> PackedStringArray:
+	var args := PackedStringArray(["pip", "install", "--python", venv_py])
+	if backend == "rocm" && OS.get_name() == "Windows":
+		args.append("--no-cache")
+		for wheel : String in TORCH_ROCM_WIN_WHEELS:
+			args.append(TORCH_ROCM_WIN_BASE + wheel)
+		return args
+
+	var index_url : String = TORCH_ROCM_LINUX_INDEX if backend == "rocm" else TORCH_CUDA_INDEX
+	args.append_array(PackedStringArray(["torch", "torchvision", "--index-url", index_url]))
+	return args
 
 
 func _start_repo_download() -> void:
@@ -424,6 +556,9 @@ func _run_install_pipeline() -> void:
 	var need_weights : bool = !are_weights_ready()
 	var custom_py : String = str(Settings.get_module_setting(MODULE_FOLDER, "custom_python_path", "")).strip_edges()
 	var py_to_use : String = custom_py if (!custom_py.is_empty() && FileAccess.file_exists(custom_py)) else venv_py
+	var gpu_backend : String = get_gpu_backend()
+	var torch_label : String = "ROCm" if gpu_backend == "rocm" else "CUDA"
+	var torch_args : PackedStringArray = _build_torch_install_args(venv_py, gpu_backend)
 
 	# Keep uv's managed Python and wheel cache inside the module folder so Uninstall really removes them
 	OS.set_environment("UV_PYTHON_INSTALL_DIR", ProjectSettings.globalize_path(BASE_USER_DIR.path_join("python")))
@@ -434,7 +569,7 @@ func _run_install_pipeline() -> void:
 		# Every step runs through _run_tracked, so Cancel / quitting GoZen kills it within ~0.1 s
 		var out : Array = []
 
-		# Step 3: Isolated Python 3.12 venv + PyTorch CUDA + requirements + bundled static ffmpeg
+		# Step 3: Isolated Python 3.12 venv + PyTorch (CUDA or ROCm) + requirements + bundled static ffmpeg
 		# (also when a custom Python path is set but doesn't exist, since py_to_use then falls back to the venv)
 		if need_venv && py_to_use == venv_py:
 			if uv_bin.is_empty():
@@ -451,13 +586,9 @@ func _run_install_pipeline() -> void:
 				_finish_setup.call_deferred(false, _format_err("uv venv", out, code_venv))
 				return
 
-			setup_status.emit.call_deferred("Step 3/4: Installing PyTorch (CUDA), this takes a few minutes...")
+			setup_status.emit.call_deferred("Step 3/4: Installing PyTorch (%s), this takes a few minutes..." % torch_label)
 			setup_progress.emit.call_deferred(38.0)
-			var code_torch : int = _run_tracked(uv_bin, PackedStringArray([
-				"pip", "install", "--python", venv_py,
-				"torch", "torchvision",
-				"--index-url", TORCH_CUDA_INDEX,
-			]), out)
+			var code_torch : int = _run_tracked(uv_bin, torch_args, out)
 			if _cancel_requested:
 				_finish_setup.call_deferred(false, "Setup cancelled.")
 				return
@@ -480,7 +611,7 @@ func _run_install_pipeline() -> void:
 
 			var marker : FileAccess = FileAccess.open(venv_dir.path_join(".deps_ready"), FileAccess.WRITE)
 			if marker != null:
-				marker.store_string("ok")
+				marker.store_string(gpu_backend)
 				marker.close()
 
 		# Step 4: CorridorKey 2.0 + foundation model weights (~5.5 GB total)
@@ -673,7 +804,7 @@ func _find_in_path(names : PackedStringArray) -> String:
 	var extras : PackedStringArray = (
 			PackedStringArray(["C:/Windows/System32", "C:/Program Files/NVIDIA Corporation/NVSMI"])
 			if is_win
-			else PackedStringArray(["/usr/bin", "/usr/local/bin", "/run/host/usr/bin", "/run/host/usr/local/bin"]))
+			else PackedStringArray(["/usr/bin", "/usr/local/bin", "/opt/rocm/bin", "/run/host/usr/bin", "/run/host/usr/local/bin"]))
 	for extra : String in extras:
 		if !dirs.has(extra):
 			dirs.append(extra)

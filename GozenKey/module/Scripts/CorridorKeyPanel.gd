@@ -240,8 +240,12 @@ func _refresh_setup_ui() -> void:
 	var installing : bool = tools.is_installing()
 	var ready : bool = tools.is_fully_ready()
 	var gpu_text : String = tools.gpu_name
-	if tools.has_cuda_gpu && tools.gpu_vram_gb > 0.0:
+	if tools.has_supported_gpu && tools.gpu_vram_gb > 0.0:
 		gpu_text = "%s (%.1f GB)" % [tools.gpu_name, tools.gpu_vram_gb]
+	var backend : String = tools.get_gpu_backend()
+	if tools.has_supported_gpu && !backend.is_empty():
+		var backend_tag : String = "ROCm" if backend == "rocm" else "CUDA"
+		gpu_text = "%s [%s]" % [gpu_text, backend_tag]
 
 	_cancel_setup_btn.visible = installing
 	_setup_progress.visible = installing
@@ -257,7 +261,9 @@ func _refresh_setup_ui() -> void:
 	else:
 		var missing : PackedStringArray = PackedStringArray()
 		if !tools.is_repo_ready(): missing.append("CorridorKey 2.0")
-		if !tools.is_venv_ready(): missing.append("Python/PyTorch env")
+		if !tools.is_venv_ready():
+			var env_tag : String = "ROCm" if backend == "rocm" else "CUDA"
+			missing.append("Python/PyTorch (%s) env" % env_tag)
 		if !tools.are_weights_ready(): missing.append("Model weights (~5.5 GB)")
 		_setup_status_label.text = "GPU: %s | Needs: %s" % [gpu_text, ", ".join(missing)]
 		_setup_btn.visible = true
@@ -881,7 +887,9 @@ func _on_preview_frame_pressed() -> void:
 			hint_png,
 			_get_hint_trust(),
 			_despill_slider.value,
-			_low_vram_check.button_pressed)
+			_low_vram_check.button_pressed,
+			tools.get_gpu_backend(),
+			tools.get_rocm_gfx_override())
 
 
 func _on_run_key_pressed() -> void:
@@ -913,7 +921,9 @@ func _on_run_key_pressed() -> void:
 			_despill_slider.value,
 			outputs,
 			_low_vram_check.button_pressed,
-			_apply_option.selected)
+			_apply_option.selected,
+			tools.get_gpu_backend(),
+			tools.get_rocm_gfx_override())
 
 
 func _on_job_started(label : String) -> void:

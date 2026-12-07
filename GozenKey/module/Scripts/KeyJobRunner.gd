@@ -64,7 +64,9 @@ func run_preview_frame(
 		hint_png_path : String,
 		hint_quality : float,
 		despill_strength : float,
-		low_vram : bool) -> void:
+		low_vram : bool,
+		gpu_backend : String = "cuda",
+		rocm_gfx_override : String = "") -> void:
 	if !_can_start(): return
 
 	var worker_path : String = _ensure_worker_script()
@@ -82,7 +84,11 @@ func run_preview_frame(
 		"--preview_frame", str(source_frame),
 		"--hint_quality", str(snappedf(hint_quality, 0.01)),
 		"--despill", str(snappedf(despill_strength, 0.01)),
+		"--gpu_backend", gpu_backend,
 	])
+	if !rocm_gfx_override.is_empty():
+		args.append("--rocm_gfx_override")
+		args.append(rocm_gfx_override)
 	if !hint_png_path.is_empty() && FileAccess.file_exists(hint_png_path):
 		args.append("--preview_hint")
 		args.append(hint_png_path)
@@ -107,7 +113,9 @@ func run_key_clip(
 		despill_strength : float,
 		outputs : PackedStringArray,
 		low_vram : bool,
-		apply_mode : int) -> void:
+		apply_mode : int,
+		gpu_backend : String = "cuda",
+		rocm_gfx_override : String = "") -> void:
 	if !_can_start(): return
 
 	var worker_path : String = _ensure_worker_script()
@@ -140,7 +148,11 @@ func run_key_clip(
 		"--start_frame", str(int(src.get("start_frame", 0)) if is_trimmed else 0),
 		"--num_frames", str(int(src.get("num_frames", -1)) if is_trimmed else -1),
 		"--clip_stem", str(src.get("output_stem", "keyed")),
+		"--gpu_backend", gpu_backend,
 	])
+	if !rocm_gfx_override.is_empty():
+		args.append("--rocm_gfx_override")
+		args.append(rocm_gfx_override)
 	if low_vram:
 		args.append("--low_vram")
 
@@ -392,7 +404,22 @@ from pathlib import Path
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
-os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
+
+def patch_rmsnorm_for_rocm() -> None:
+    # ROCm autocast can return fp32 from F.rms_norm; wrap forward to keep input dtype
+    from corridorkey import blocks
+
+    for cls_name in ("LayerNorm2d", "RMSNorm"):
+        cls = getattr(blocks, cls_name, None)
+        if cls is None or not hasattr(cls, "forward"):
+            continue
+        orig_forward = cls.forward
+
+        def _wrapped(self, x, _orig=orig_forward):
+            return _orig(self, x).to(x.dtype)
+
+        cls.forward = _wrapped
 
 
 def report(progress_file: str | None, pct: float, msg: str) -> None:
@@ -929,6 +956,8 @@ def main() -> None:
     ap.add_argument("--start_frame", type=int, default=0)
     ap.add_argument("--num_frames", type=int, default=-1)
     ap.add_argument("--clip_stem", default="keyed")
+    ap.add_argument("--gpu_backend", default="cuda")
+    ap.add_argument("--rocm_gfx_override", default="")
     args = ap.parse_args()
 
     if args.log_file:
@@ -936,12 +965,21 @@ def main() -> None:
         sys.stdout = log_fh
         sys.stderr = log_fh
 
+    # Must be set before importing torch so the GPU runtime picks them up
+    if args.gpu_backend == "cuda":
+        os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    if args.rocm_gfx_override:
+        os.environ["HSA_OVERRIDE_GFX_VERSION"] = args.rocm_gfx_override
+
     sys.path.insert(0, str(Path(args.repo).resolve()))
     import torch
     if not torch.cuda.is_available():
-        raise RuntimeError("CorridorKey 2.0 requires an NVIDIA CUDA GPU.")
-    # TF32 accelerates RTX 30/40 matmuls; avoid cudnn.benchmark which stalls on variable batch sizes
-    torch.set_float32_matmul_precision("high")
+        raise RuntimeError("CorridorKey 2.0 requires an NVIDIA CUDA or AMD ROCm GPU.")
+    if torch.version.hip:
+        patch_rmsnorm_for_rocm()
+    else:
+        # TF32 accelerates NVIDIA RTX 30/40 matmuls; avoid cudnn.benchmark which stalls on variable batch sizes
+        torch.set_float32_matmul_precision("high")
 
     args.ffmpeg_bin = resolve_ffmpeg(args.ffmpeg_bin)
     from corridorkey import runtime as rt
