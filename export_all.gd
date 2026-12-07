@@ -6,6 +6,7 @@ extends SceneTree
 #   build/gosprite.gzmodule
 #   build/gozen_audio.gzmodule
 #   build/gozen_dev.gzmodule
+#   build/gozen_key.gzmodule
 
 
 # Constants
@@ -14,6 +15,7 @@ const MODULES : Array[Dictionary] = [
 	{ "dir": "GoSprite", "folder": "gosprite", "out": "gosprite.gzmodule" },
 	{ "dir": "GozenAudio", "folder": "gozen_audio", "out": "gozen_audio.gzmodule" },
 	{ "dir": "GozenDev", "folder": "gozen_dev", "out": "gozen_dev.gzmodule" },
+	{ "dir": "GozenKey", "folder": "gozen_key", "out": "gozen_key.gzmodule" },
 ]
 
 

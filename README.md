@@ -9,6 +9,7 @@ A collection of custom modules for [GoZen](https://github.com/VoylinsGamedevJour
 | [**GoSprite**](GoSprite/README.md) | `gosprite.gzmodule` | Native Aseprite (`.ase`, `.aseprite`, `.fli`/`.flc`, sprite sheet `.json`) importer with animation tags and per-clip properties. |
 | [**GoZen Audio**](GozenAudio/README.md) | `gozen_audio.gzmodule` | Local Audio AI suite: Whisper transcription & subtitles, DeepFilterNet voice denoise, Demucs stem splitting, and offline silence removal. |
 | [**GoZen Dev**](GozenDev/README.md) | `gozen_dev.gzmodule` | Data-driven code & diff animator, 2D function/vector/matrix plots, node graphs, memory/grid diagrams, 2D shape canvas, and charts. |
+| [**GoZen Key**](GozenKey/README.md) | `gozen_key.gzmodule` | Self-contained CorridorKey 2.0 AI keying studio with rough frame hint painting, multi-frame sparse hints, single-frame preview, and RGBA cutout output. |
 
 ## Screenshots
 
@@ -25,6 +26,9 @@ A collection of custom modules for [GoZen](https://github.com/VoylinsGamedevJour
 ![GoZen Dev Diagrams](GozenDev/screenshots/diagrams_memory_panel.png)
 ![GoZen Dev 2D Canvas](GozenDev/screenshots/overlays_canvas_panel.png)
 
+### GoZen Key
+![GoZen Key Panel](GozenKey/screenshots/corridorkey_panel.png)
+
 ## Installation
 
 1. Download the `.gzmodule` file(s) you want from the [latest release](https://github.com/ZachAR3/GozenModules/releases/latest).
@@ -33,7 +37,7 @@ A collection of custom modules for [GoZen](https://github.com/VoylinsGamedevJour
 
 ## Building from Source
 
-Pack all 3 modules into `build/`:
+Pack all 4 modules into `build/`:
 
 ```bash
 godot --headless --script export_all.gd
