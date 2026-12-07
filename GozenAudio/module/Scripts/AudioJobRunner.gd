@@ -135,6 +135,7 @@ func run_stem_split(
 	var stem_base : String = "%s_c%d" % [str(src["base_name"]), clip_id] if clip_id != -1 else str(src["base_name"])
 	var work_dir : String = _make_job_dir("stems")
 	var input_wav : String = work_dir.path_join(stem_base + ".wav")
+	var rocm_gfx : String = str(Settings.get_module_setting("gozen_audio", "rocm_gfx_override", "")).strip_edges()
 
 	_start_thread("Splitting original audio stems...", func() -> void:
 		_emit_status("Extracting 44.1 kHz stereo WAV from original audio...")
@@ -155,7 +156,7 @@ func run_stem_split(
 
 		var run_started : int = int(Time.get_unix_time_from_system())
 		var output : Array = []
-		var exit_code : int = OS.execute(demucs_bin, args, output, true)
+		var exit_code : int = _exec_demucs(demucs_bin, args, rocm_gfx, output)
 		if exit_code != 0:
 			_finish_job("stems", false, { "error": _format_cli_error("Demucs", output, exit_code) })
 			return
@@ -411,6 +412,17 @@ func _exec_whisper(whisper_bin : String, args : PackedStringArray, output : Arra
 		env_args.append_array(args)
 		return OS.execute("env", env_args, output, true)
 	return OS.execute(whisper_bin, args, output, true)
+
+
+func _exec_demucs(demucs_bin : String, args : PackedStringArray, rocm_gfx : String, output : Array) -> int:
+	if OS.get_name() == "Linux" && !rocm_gfx.is_empty():
+		var env_args : PackedStringArray = PackedStringArray([
+			"HSA_OVERRIDE_GFX_VERSION=" + rocm_gfx,
+			demucs_bin,
+		])
+		env_args.append_array(args)
+		return OS.execute("env", env_args, output, true)
+	return OS.execute(demucs_bin, args, output, true)
 
 
 static func _format_cli_error(tool_name : String, output : Array, exit_code : int) -> String:

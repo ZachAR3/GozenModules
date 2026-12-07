@@ -89,6 +89,25 @@ name = "Custom DeepFilterNet Binary Path"
 description = "Optional absolute path to deep-filter if not using the built-in downloader."
 default_value = ""
 
+[sub_resource type="Resource" id="Resource_setting_demucs_gpu"]
+script = ExtResource("8_setting")
+id = "demucs_gpu_backend"
+name = "Demucs GPU Backend"
+description = "Choose PyTorch backend for Demucs stem splitting. Auto uses AMD ROCm on Linux AMD GPUs."
+default_value = "auto"
+options = {
+"AMD (ROCm Linux)": "rocm",
+"Auto (Recommended)": "auto",
+"Default (CUDA / CPU)": "default"
+}
+
+[sub_resource type="Resource" id="Resource_setting_rocm_gfx"]
+script = ExtResource("8_setting")
+id = "rocm_gfx_override"
+name = "AMD ROCm GFX Override (Optional)"
+description = "Optional HSA_OVERRIDE_GFX_VERSION for older AMD cards on Linux (e.g. 10.3.0 for RX 6000)."
+default_value = ""
+
 [sub_resource type="Resource" id="Resource_setting_demucs_path"]
 script = ExtResource("8_setting")
 id = "custom_demucs_path"
@@ -102,5 +121,5 @@ name = "GoZen Audio"
 description = "Local Audio AI suite for GoZen: Whisper transcription & subtitles, DeepFilterNet voice denoise, Demucs stem splitting, and offline silence removal."
 author = "Zach"
 version = "1.0"
-settings = Array[ExtResource("8_setting")]([SubResource("Resource_setting_autodock"), SubResource("Resource_setting_sysbins"), SubResource("Resource_setting_model"), SubResource("Resource_setting_lang"), SubResource("Resource_setting_denoise_mode"), SubResource("Resource_setting_silence_db"), SubResource("Resource_setting_silence_ms"), SubResource("Resource_setting_whisper_path"), SubResource("Resource_setting_deepfilter_path"), SubResource("Resource_setting_demucs_path")])
+settings = Array[ExtResource("8_setting")]([SubResource("Resource_setting_autodock"), SubResource("Resource_setting_sysbins"), SubResource("Resource_setting_model"), SubResource("Resource_setting_lang"), SubResource("Resource_setting_denoise_mode"), SubResource("Resource_setting_silence_db"), SubResource("Resource_setting_silence_ms"), SubResource("Resource_setting_demucs_gpu"), SubResource("Resource_setting_rocm_gfx"), SubResource("Resource_setting_whisper_path"), SubResource("Resource_setting_deepfilter_path"), SubResource("Resource_setting_demucs_path")])
 custom_panels = Array[ExtResource("2_panel")]([SubResource("Resource_panel")])

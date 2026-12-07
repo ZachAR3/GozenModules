@@ -274,7 +274,12 @@ func _refresh_tool_status() -> void:
 	_download_model_button.text = "Re-download" if has_model else "Download Model"
 
 	var demucs_path : String = str(tools.call("get_demucs_path"))
-	_demucs_status.text = _format_bin_status(demucs_path, base_abs, "Not installed (isolated install)")
+	if !demucs_path.is_empty() && bool(tools.call("is_demucs_backend_mismatch")):
+		var installed_b : String = "ROCm" if str(tools.call("get_demucs_installed_backend")) == "rocm" else "CUDA/CPU"
+		var wanted_b : String = "ROCm" if bool(tools.call("use_rocm_for_demucs")) else "CUDA/CPU"
+		_demucs_status.text = "Installed (%s) - click Reinstall for %s" % [installed_b, wanted_b]
+	else:
+		_demucs_status.text = _format_bin_status(demucs_path, base_abs, "Not installed (isolated install)")
 	_download_demucs_button.text = "Reinstall" if !demucs_path.is_empty() else "Download"
 
 

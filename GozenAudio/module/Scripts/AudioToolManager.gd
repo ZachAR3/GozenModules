@@ -15,6 +15,7 @@ const CACHE_DIR : String = "user://gozen_audio/cache"
 const DEEPFILTER_RELEASE_API : String = "https://api.github.com/repos/Rikorose/DeepFilterNet/releases/latest"
 const WHISPER_RELEASES_API : String = "https://api.github.com/repos/ggml-org/whisper.cpp/releases?per_page=10"
 const UV_RELEASE_API : String = "https://api.github.com/repos/astral-sh/uv/releases/latest"
+const TORCH_ROCM_LINUX_INDEX : String = "https://download.pytorch.org/whl/rocm6.4"
 
 # Keys are saved in settings, keep them stable
 const WHISPER_MODELS : Dictionary = {
@@ -78,6 +79,8 @@ var _active_target_path : String = ""
 var _active_post_action : String = ""
 var _download_gen : int = 0
 var _meta_handler : Callable = Callable()
+var _rocm_checked : bool = false
+var _rocm_available : bool = false
 
 
 # Godot functions
@@ -219,6 +222,40 @@ func download_demucs() -> void:
 func open_models_folder() -> void:
 	ensure_dirs()
 	OS.shell_open(ProjectSettings.globalize_path(BASE_USER_DIR))
+
+
+func use_rocm_for_demucs() -> bool:
+	if OS.get_name() != "Linux":
+		return false
+	var pref : String = str(Settings.get_module_setting(MODULE_FOLDER, "demucs_gpu_backend", "auto")).to_lower()
+	if pref == "rocm":
+		return true
+	if pref == "default":
+		return false
+	if !_is_supported_linux_amd_adapter(RenderingServer.get_video_adapter_name()):
+		return false
+	if !_find_in_path(PackedStringArray(["nvidia-smi"])).is_empty():
+		return false
+	return _has_linux_rocm_runtime()
+
+
+func get_demucs_installed_backend() -> String:
+	var marker : String = ProjectSettings.globalize_path(DEMUCS_DIR).path_join(".backend")
+	if !FileAccess.file_exists(marker):
+		return "default"
+	var val : String = FileAccess.get_file_as_string(marker).strip_edges().to_lower()
+	return val if (val == "rocm" || val == "default") else "default"
+
+
+func is_demucs_backend_mismatch() -> bool:
+	var path : String = get_demucs_path()
+	if path.is_empty():
+		return false
+	var isolated : String = ProjectSettings.globalize_path(DEMUCS_DIR)
+	if !path.begins_with(isolated):
+		return false
+	var wanted : String = "rocm" if use_rocm_for_demucs() else "default"
+	return get_demucs_installed_backend() != wanted
 
 
 # Internal functions
@@ -376,18 +413,22 @@ func _pick_uv_asset(assets : Array) -> Dictionary:
 	var os_name : String = OS.get_name()
 	var arm : bool = _is_arm()
 	var arch_token : String = "aarch64" if arm else "x86_64"
+	var linux_fallback : Dictionary = {}
 	for item : Variant in assets:
 		if !(item is Dictionary): continue
 		var asset : Dictionary = item as Dictionary
 		var n : String = str(asset.get("name", "")).to_lower()
 		if n.ends_with(".sha256") || !n.contains(arch_token): continue
-		if os_name == "Linux" && n.ends_with(".tar.gz") && n.contains("unknown-linux-gnu"):
-			return { "name": str(asset["name"]), "url": str(asset["browser_download_url"]) }
+		if os_name == "Linux" && n.ends_with(".tar.gz"):
+			if n.contains("unknown-linux-musl"):
+				return { "name": str(asset["name"]), "url": str(asset["browser_download_url"]) }
+			if n.contains("unknown-linux-gnu"):
+				linux_fallback = { "name": str(asset["name"]), "url": str(asset["browser_download_url"]) }
 		if os_name == "Windows" && n.ends_with(".zip") && n.contains("pc-windows-msvc"):
 			return { "name": str(asset["name"]), "url": str(asset["browser_download_url"]) }
 		if os_name == "macOS" && n.ends_with(".tar.gz") && n.contains("apple-darwin"):
 			return { "name": str(asset["name"]), "url": str(asset["browser_download_url"]) }
-	return {}
+	return linux_fallback
 
 
 func _start_file_download(url : String, target_path : String, post_action : String) -> void:
@@ -459,7 +500,12 @@ func _run_uv_demucs_install(uv_bin : String) -> void:
 	for d : String in [tools_dir, bin_dir, py_dir, cache_dir]:
 		DirAccess.make_dir_recursive_absolute(d)
 
-	download_status.emit("Installing isolated Demucs environment (first install takes ~1-2 min)...")
+	var use_rocm : bool = use_rocm_for_demucs()
+	var status_msg : String = (
+			"Installing isolated Demucs environment with AMD ROCm (first install takes ~1-2 min)..."
+			if use_rocm
+			else "Installing isolated Demucs environment (first install takes ~1-2 min)...")
+	download_status.emit(status_msg)
 
 	var gen : int = _download_gen
 	_install_thread = Thread.new()
@@ -472,7 +518,7 @@ func _run_uv_demucs_install(uv_bin : String) -> void:
 					% [tools_dir, bin_dir, py_dir, cache_dir, uv_bin])
 			exit_code = OS.execute("cmd.exe", ["/C", cmd], out, true)
 		else:
-			exit_code = OS.execute("env", [
+			var env_args := PackedStringArray([
 				"UV_TOOL_DIR=" + tools_dir,
 				"UV_TOOL_BIN_DIR=" + bin_dir,
 				"UV_PYTHON_INSTALL_DIR=" + py_dir,
@@ -482,11 +528,22 @@ func _run_uv_demucs_install(uv_bin : String) -> void:
 				"--with", "soundfile",
 				"--with", "torch<2.9",
 				"--with", "torchaudio<2.9",
-				"demucs",
-			], out, true)
+			])
+			if use_rocm:
+				env_args.append_array(PackedStringArray([
+					"--index", TORCH_ROCM_LINUX_INDEX,
+					"--index-strategy", "unsafe-best-match",
+				]))
+			env_args.append("demucs")
+			exit_code = OS.execute("env", env_args, out, true)
 
 		var err_text : String = ""
-		if exit_code != 0:
+		if exit_code == 0:
+			var marker : FileAccess = FileAccess.open(root.path_join(".backend"), FileAccess.WRITE)
+			if marker != null:
+				marker.store_string("rocm" if use_rocm else "default")
+				marker.close()
+		else:
 			var detail : String = str(out[0]).strip_edges() if !out.is_empty() else "exit code %d" % exit_code
 			err_text = "Demucs install failed: %s" % detail.right(260)
 		_on_demucs_install_done.call_deferred(gen, exit_code == 0, err_text)
@@ -521,14 +578,49 @@ func _cleanup_partial(path : String) -> void:
 			DirAccess.remove_absolute(p)
 
 
+func _is_supported_linux_amd_adapter(adapter : String) -> bool:
+	var lower : String = adapter.to_lower()
+	if !lower.contains("amd") && !lower.contains("radeon"):
+		return false
+	for token : String in ["rx 68", "rx 69", "w68", "w69", "rx 7", "w7", "rx 9", "instinct"]:
+		if lower.contains(token):
+			return true
+	return false
+
+
+func _has_linux_rocm_runtime() -> bool:
+	if _rocm_checked:
+		return _rocm_available
+	_rocm_checked = true
+	var smi : String = _find_in_path(PackedStringArray(["rocm-smi"]))
+	if !smi.is_empty():
+		var out : Array = []
+		if OS.execute(smi, ["--showmeminfo", "vram", "--csv"], out, false) == 0 && !out.is_empty():
+			for raw_line : String in str(out[0]).split("\n", false):
+				if raw_line.strip_edges().begins_with("card"):
+					_rocm_available = true
+					return true
+	var info : String = _find_in_path(PackedStringArray(["rocminfo"]))
+	if !info.is_empty():
+		var out : Array = []
+		if OS.execute(info, [], out, false) == 0:
+			_rocm_available = true
+			return true
+	return false
+
+
 func _find_in_path(names : PackedStringArray) -> String:
 	var which_cmd : String = "where" if OS.get_name() == "Windows" else "which"
 	for name : String in names:
 		var out : Array = []
-		if OS.execute(which_cmd, [name], out, true) == 0 && !out.is_empty():
+		if OS.execute(which_cmd, [name], out, false) == 0 && !out.is_empty():
 			var found : String = str(out[0]).strip_edges().get_slice("\n", 0).strip_edges()
 			if !found.is_empty() && FileAccess.file_exists(found):
 				return found
+		if OS.get_name() == "Linux":
+			var rocm_bin : String = "/opt/rocm/bin".path_join(name)
+			if FileAccess.file_exists(rocm_bin):
+				return rocm_bin
 	return ""
 
 
