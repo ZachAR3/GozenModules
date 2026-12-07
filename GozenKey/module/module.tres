@@ -41,6 +41,13 @@ name = "Force Low-VRAM Mode"
 description = "Always use staged low-VRAM inference instead of automatic GPU memory selection."
 default_value = false
 
+[sub_resource type="Resource" id="Resource_setting_bidirectional"]
+script = ExtResource("8_setting")
+id = "bidirectional_hints"
+name = "Bidirectional Hint Propagation"
+description = "Propagate the first hint back to the start of the clip and let painted hints override carried predictions in their window. Disable for forward-only carry."
+default_value = true
+
 [sub_resource type="Resource" id="Resource_setting_gpu_backend"]
 script = ExtResource("8_setting")
 id = "gpu_backend"
@@ -80,5 +87,5 @@ name = "GoZen Key"
 description = "Self-contained CorridorKey 2.0 AI keying & rotoscoping studio for GoZen with rough frame hint painting, multi-frame hints, single-frame preview, and transparent RGBA cutout output."
 author = "Zach"
 version = "1.0"
-settings = Array[ExtResource("8_setting")]([SubResource("Resource_setting_autodock"), SubResource("Resource_setting_hint_quality"), SubResource("Resource_setting_despill"), SubResource("Resource_setting_low_vram"), SubResource("Resource_setting_gpu_backend"), SubResource("Resource_setting_rocm_gfx"), SubResource("Resource_setting_python"), SubResource("Resource_setting_repo")])
+settings = Array[ExtResource("8_setting")]([SubResource("Resource_setting_autodock"), SubResource("Resource_setting_hint_quality"), SubResource("Resource_setting_despill"), SubResource("Resource_setting_low_vram"), SubResource("Resource_setting_bidirectional"), SubResource("Resource_setting_gpu_backend"), SubResource("Resource_setting_rocm_gfx"), SubResource("Resource_setting_python"), SubResource("Resource_setting_repo")])
 custom_panels = Array[ExtResource("2_panel")]([SubResource("Resource_panel")])

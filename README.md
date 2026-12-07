@@ -18,13 +18,9 @@ A collection of custom modules for [GoZen](https://github.com/VoylinsGamedevJour
 
 ### GoZen Audio
 ![GoZen Audio Transcribe](GozenAudio/screenshots/transcribe_panel.png)
-![GoZen Audio Denoise & Split](GozenAudio/screenshots/denoise_split_panel.png)
 
 ### GoZen Dev
 ![GoZen Dev Code & Diff](GozenDev/screenshots/code_diff_panel.png)
-![GoZen Dev Math Plot](GozenDev/screenshots/math_plot_panel.png)
-![GoZen Dev Diagrams](GozenDev/screenshots/diagrams_memory_panel.png)
-![GoZen Dev 2D Canvas](GozenDev/screenshots/overlays_canvas_panel.png)
 
 ### GoZen Key
 ![GoZen Key Panel](GozenKey/screenshots/corridorkey_panel.png)

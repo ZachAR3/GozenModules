@@ -163,6 +163,10 @@ func get_rocm_gfx_override() -> String:
 	return str(Settings.get_module_setting(MODULE_FOLDER, "rocm_gfx_override", "")).strip_edges()
 
 
+func use_bidirectional_hints() -> bool:
+	return bool(Settings.get_module_setting(MODULE_FOLDER, "bidirectional_hints", true))
+
+
 func start_full_setup() -> void:
 	if _is_installing:
 		NotificationManager.warning("GoZen Key: Setup is already running.")

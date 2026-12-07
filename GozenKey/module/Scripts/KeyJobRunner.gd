@@ -43,12 +43,12 @@ func cancel_job() -> void:
 		_active_pid = -1
 
 
-func run_preview_frame(tools : Node, video_path : String, source_frame : int, hint_png_path : String, hint_quality : float, despill_strength : float, low_vram : bool) -> void:
+func run_preview_frame(tools : Node, video_path : String, source_frame : int, hint_png_path : String, hint_quality : float, despill_strength : float, low_vram : bool, source_fps : float = 0.0) -> void:
 	if _is_running:
 		NotificationManager.warning("GoZen Key: A job is already running.")
 		return
 	var work_dir : String = _make_job_dir("preview")
-	var args : PackedStringArray = _base_worker_args(tools, video_path, work_dir, work_dir, hint_quality, despill_strength, low_vram)
+	var args : PackedStringArray = _base_worker_args(tools, video_path, work_dir, work_dir, hint_quality, despill_strength, low_vram, source_fps)
 	args.append_array(PackedStringArray(["--preview_frame", str(source_frame)]))
 	if !hint_png_path.is_empty() && FileAccess.file_exists(hint_png_path):
 		args.append_array(PackedStringArray(["--preview_hint", hint_png_path]))
@@ -71,14 +71,15 @@ func run_key_clip(tools : Node, src : Dictionary, output_dir : String, sparse_hi
 		hf.close()
 
 	var result_json : String = work_dir.path_join("result.json")
-	var trimmed : bool = bool(src.get("trimmed", false))
-	var args : PackedStringArray = _base_worker_args(tools, str(src["path"]), output_dir, work_dir, hint_quality, despill_strength, low_vram)
+	var args : PackedStringArray = _base_worker_args(tools, str(src["path"]), output_dir, work_dir, hint_quality, despill_strength, low_vram, float(src.get("source_fps", 0.0)))
 	args.append_array(PackedStringArray([
 		"--work_dir", work_dir, "--result_json", result_json, "--sparse_hints_json", hints_json,
-		"--outputs", ",".join(outputs), "--start_frame", str(int(src.get("start_frame", 0)) if trimmed else 0),
-		"--num_frames", str(int(src.get("num_frames", -1)) if trimmed else -1),
+		"--outputs", ",".join(outputs), "--start_frame", str(int(src.get("start_frame", 0))),
+		"--num_frames", str(int(src.get("num_frames", -1))),
 		"--clip_stem", str(src.get("output_stem", "keyed")),
 	]))
+	if tools.use_bidirectional_hints():
+		args.append("--bidirectional_hints")
 	_start_job("Keying clip with CorridorKey 2.0...", "key", tools.get_python_path(), args, {
 		"result_json": result_json, "src": src, "apply_mode": apply_mode,
 	})
@@ -191,7 +192,7 @@ static func _is_track_free(track_idx : int, start_f : int, end_f : int) -> bool:
 	return true
 
 
-func _base_worker_args(tools : Node, video_path : String, output_dir : String, work_dir : String, hint_quality : float, despill : float, low_vram : bool) -> PackedStringArray:
+func _base_worker_args(tools : Node, video_path : String, output_dir : String, work_dir : String, hint_quality : float, despill : float, low_vram : bool, source_fps : float = 0.0) -> PackedStringArray:
 	_progress_file = work_dir.path_join("progress.txt")
 	var args := PackedStringArray([
 		_ensure_worker_script(), "--repo", tools.get_repo_dir(), "--input", video_path,
@@ -199,6 +200,8 @@ func _base_worker_args(tools : Node, video_path : String, output_dir : String, w
 		"--hint_quality", str(snappedf(hint_quality, 0.01)), "--despill", str(snappedf(despill, 0.01)),
 		"--gpu_backend", tools.get_gpu_backend(),
 	])
+	if source_fps > 0.0:
+		args.append_array(PackedStringArray(["--source_fps", "%.6f" % source_fps]))
 	var gfx : String = tools.get_rocm_gfx_override()
 	if !gfx.is_empty():
 		args.append_array(PackedStringArray(["--rocm_gfx_override", gfx]))
@@ -331,14 +334,25 @@ def load_hint_native(rt, png_path: str, meta, tmp_dir: Path):
     return rt.load_initial_hint_frame(str(png_path), meta)
 
 
-def extract_media(ffmpeg_bin: str, video_path: str, start_frame: int, num_frames: int, out_path: Path, is_video: bool) -> None:
-    import cv2
-    cap = cv2.VideoCapture(video_path)
-    fps = float(cap.get(cv2.CAP_PROP_FPS) or 30.0)
-    cap.release()
+def extract_media(ffmpeg_bin: str, video_path: str, start_frame: int, num_frames: int, out_path: Path, is_video: bool, source_fps: float = 0.0) -> None:
+    fps = float(source_fps)
+    if fps <= 0.0:
+        import cv2
+        cap = cv2.VideoCapture(video_path)
+        fps = float(cap.get(cv2.CAP_PROP_FPS) or 30.0)
+        cap.release()
+    if fps <= 0.0:
+        fps = 30.0
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    seek = max(0.0, float(start_frame) / (fps if fps > 0.0 else 30.0))
-    cmd = [ffmpeg_bin, "-y", "-v", "error", "-ss", f"{seek:.6f}", "-i", video_path, "-frames:v", str(max(1, num_frames))]
+    start_t = max(0.0, float(start_frame) / fps)
+    coarse = max(0.0, start_t - 2.0)
+    vf = f"fps={fps:.6f}:start_time={start_t:.6f}:round=down,setpts=PTS-STARTPTS"
+    cmd = [ffmpeg_bin, "-y", "-v", "error"]
+    if coarse > 0.0:
+        cmd += ["-noaccurate_seek", "-ss", f"{coarse:.6f}"]
+    cmd += ["-copyts", "-start_at_zero", "-i", video_path, "-vf", vf]
+    if num_frames > 0:
+        cmd += ["-frames:v", str(num_frames)]
     if is_video:
         cmd += ["-an", "-c:v", "libx264", "-crf", "10", "-preset", "ultrafast", "-pix_fmt", "yuv444p"]
     cmd.append(str(out_path))
@@ -347,7 +361,7 @@ def extract_media(ffmpeg_bin: str, video_path: str, start_frame: int, num_frames
         raise RuntimeError(f"Could not extract frame(s) from {video_path}")
 
 
-def run_sparse_hann_stage1(rt, model, source, meta, *, chunk, stride, baton_path, sparse_hints, user_hq, rvm_path, found_paths, carry_hint, carry_hq, on_baton, progress_file):
+def run_sparse_hann_stage1(rt, model, source, meta, *, chunk, stride, baton_path, sparse_hints, user_hq, rvm_path, found_paths, carry_hint, carry_hq, bidirectional, on_baton, progress_file):
     import numpy as np, torch, torch.nn.functional as F
     device = next(model.stage1.parameters()).device
     T_all, (H, W) = int(meta["num_frames"]), meta["shape_hw"]
@@ -356,8 +370,54 @@ def run_sparse_hann_stage1(rt, model, source, meta, *, chunk, stride, baton_path
     rvm_map = np.memmap(rvm_path, dtype=np.float16, mode="r", shape=(T_all, model.foundations.rvm.embed_dim, H // 64, W // 64)) if rvm_path else None
     moge_map = np.memmap(found_paths["moge"], dtype=np.float32, mode="r", shape=tuple(found_paths["moge_shape"])) if found_paths else None
     cradio_map = np.memmap(found_paths["cradio"], dtype=np.float32, mode="r", shape=tuple(found_paths["cradio_shape"])) if (found_paths and model.stage1.cradio_dim > 0) else None
-    live_acc, live_w, carry_cache, stage2_cache = {}, {}, {}, {}
+    # Carried predictions are kept at the model's low aux resolution and upsampled only when used as hints.
+    live_acc, live_w, carry_cache, back_hints, stage2_cache = {}, {}, {}, {}, {}
+    first_hint = min(sparse_hints) if (bidirectional and carry_hint and sparse_hints) else 0
+    back_starts = sorted((s for s in starts if s < first_hint), reverse=True)
+    total_windows = len(back_starts) + len(starts)
     reader = rt.SequentialVideoWindowReader(str(source), meta)
+
+    def stage1_window(n, t0, t1, model_chunk, display_chunk, carried):
+        Tc = t1 - t0
+        report(progress_file, 25.0 + (float(n) / max(1, total_windows)) * 60.0, f"Keying window {n + 1}/{total_windows} (frames {t0}-{t1 - 1})...")
+        # With bidirectional hints, a window containing any painted hint ignores carried predictions
+        # so high-trust carried drift can never overpower a corrective hint.
+        skip_carry = bidirectional and any(t in sparse_hints for t in range(t0, t1))
+        hint_cpu = torch.zeros(1, Tc, 1, H, W, dtype=torch.bfloat16)
+        hq_cpu = torch.zeros(1, Tc, dtype=torch.bfloat16)
+        has_hint = False
+        for j, t_abs in enumerate(range(t0, t1)):
+            if t_abs in carried and not skip_carry:
+                hint_cpu[0, j] = F.interpolate(carried[t_abs][None], size=(H, W), mode="bilinear", align_corners=False)[0].clamp(0.0, 1.0)
+                hq_cpu[0, j], has_hint = float(carry_hq), True
+            if t_abs in sparse_hints:
+                hint_cpu[0, j], hq_cpu[0, j], has_hint = sparse_hints[t_abs].to(dtype=hint_cpu.dtype), float(user_hq), True
+        if not has_hint:
+            hq_cpu.fill_(-1.0)
+
+        rgb_c = model_chunk.unsqueeze(0).to(device, non_blocking=True)
+        hint_c = hint_cpu.to(device, non_blocking=True)
+        hq_c = hq_cpu.to(device, non_blocking=True)
+        del hint_cpu, hq_cpu
+        if found_paths is None:
+            rgb_found = display_chunk.unsqueeze(0).to(device, non_blocking=True)
+            rgb_r, rgb_m = rt._build_foundation_inputs(rgb_found)
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                ff = model.foundations(rgb_cradio=rgb_r.reshape(Tc, 3, *rgb_r.shape[-2:]), rgb_moge=rgb_m.reshape(Tc, 3, *rgb_m.shape[-2:]))
+            cradio_feat = ff["cradio"].reshape(1, Tc, -1, H // 64, W // 64)
+            moge_feat = ff["moge"].reshape(1, Tc, -1, H // 64, W // 64)
+            del ff, rgb_found, rgb_r, rgb_m
+        else:
+            moge_feat = torch.from_numpy(np.asarray(moge_map[t0:t1]).copy()).unsqueeze(0).to(device, non_blocking=True).float()
+            cradio_feat = torch.from_numpy(np.asarray(cradio_map[t0:t1]).copy()).unsqueeze(0).to(device, non_blocking=True).float()
+        rvm_feat = torch.from_numpy(np.asarray(rvm_map[t0:t1]).copy()).unsqueeze(0).to(device, non_blocking=True).float() if rvm_map is not None else None
+
+        with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+            s1 = model.stage1(rgb_c, hint_c, moge_feat, cradio_feat=cradio_feat, rvm_feat=rvm_feat, t_stride=1.0, hint_quality=hq_c)
+        baton_gpu = s1["baton"][0].float()
+        aux_cpu = s1["aux"][0, :, 0:1].float().cpu() if carry_hint else None
+        del s1, rgb_c, hint_c, hq_c, cradio_feat, moge_feat, rvm_feat
+        return baton_gpu, aux_cpu
 
     def flush_before(t_limit: int):
         ready = []
@@ -371,60 +431,43 @@ def run_sparse_hann_stage1(rt, model, source, meta, *, chunk, stride, baton_path
             on_baton(ready)
 
     try:
+        # Backward pass: walk windows from the first painted hint down to frame 0, carrying predictions
+        # backwards so frames before the first hint start hinted instead of blind.
+        for n, t0 in enumerate(back_starts):
+            t1 = min(t0 + chunk, T_all)
+            back_reader = rt.SequentialVideoWindowReader(str(source), {**meta, "start_frame": int(meta["start_frame"]) + t0})
+            try:
+                model_chunk, display_chunk, _ = back_reader.window(0, t1 - t0)
+            finally:
+                back_reader.close()
+            baton_gpu, aux_cpu = stage1_window(n, t0, t1, model_chunk, display_chunk, back_hints)
+            for j, t_abs in enumerate(range(t0, min(t1, first_hint))):
+                back_hints[t_abs] = aux_cpu[j].clone()
+            del baton_gpu, aux_cpu, model_chunk, display_chunk
+
         for i, t0 in enumerate(starts):
             t1 = min(t0 + chunk, T_all)
             Tc = t1 - t0
-            report(progress_file, 25.0 + (float(i) / max(1, len(starts))) * 60.0, f"Keying window {i + 1}/{len(starts)} (frames {t0}-{t1 - 1})...")
             model_chunk, display_chunk, _ = reader.window(t0, t1)
-            hint_cpu = torch.zeros(1, Tc, 1, H, W, dtype=torch.bfloat16)
-            hq_cpu = torch.zeros(1, Tc, dtype=torch.bfloat16)
-            has_hint = False
-            for j, t_abs in enumerate(range(t0, t1)):
-                if t_abs in carry_cache:
-                    hint_cpu[0, j], hq_cpu[0, j], has_hint = carry_cache[t_abs], float(carry_hq), True
-                if t_abs in sparse_hints:
-                    hint_cpu[0, j], hq_cpu[0, j], has_hint = sparse_hints[t_abs].to(dtype=hint_cpu.dtype), float(user_hq), True
-                if on_baton is not None:
+            if on_baton is not None:
+                for j, t_abs in enumerate(range(t0, t1)):
                     stage2_cache[t_abs] = model_chunk[j]
-            if not has_hint:
-                hq_cpu.fill_(-1.0)
-
-            rgb_c = model_chunk.unsqueeze(0).to(device, non_blocking=True)
-            hint_c = hint_cpu.to(device, non_blocking=True)
-            hq_c = hq_cpu.to(device, non_blocking=True)
-            if found_paths is None:
-                rgb_found = display_chunk.unsqueeze(0).to(device, non_blocking=True)
-                rgb_r, rgb_m = rt._build_foundation_inputs(rgb_found)
-                with torch.autocast("cuda", dtype=torch.bfloat16):
-                    ff = model.foundations(rgb_cradio=rgb_r.reshape(Tc, 3, *rgb_r.shape[-2:]), rgb_moge=rgb_m.reshape(Tc, 3, *rgb_m.shape[-2:]))
-                cradio_feat = ff["cradio"].reshape(1, Tc, -1, H // 64, W // 64)
-                moge_feat = ff["moge"].reshape(1, Tc, -1, H // 64, W // 64)
-                del ff, rgb_found, rgb_r, rgb_m
-            else:
-                moge_feat = torch.from_numpy(np.asarray(moge_map[t0:t1]).copy()).unsqueeze(0).to(device, non_blocking=True).float()
-                cradio_feat = torch.from_numpy(np.asarray(cradio_map[t0:t1]).copy()).unsqueeze(0).to(device, non_blocking=True).float()
-            rvm_feat = torch.from_numpy(np.asarray(rvm_map[t0:t1]).copy()).unsqueeze(0).to(device, non_blocking=True).float() if rvm_map is not None else None
-
-            with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
-                s1 = model.stage1(rgb_c, hint_c, moge_feat, cradio_feat=cradio_feat, rvm_feat=rvm_feat, t_stride=1.0, hint_quality=hq_c)
-
-            baton_gpu = s1["baton"][0].float()
+            # Before the first hint, the backward-propagated predictions take priority over forward carry.
+            baton_gpu, aux_cpu = stage1_window(len(back_starts) + i, t0, t1, model_chunk, display_chunk, {**carry_cache, **back_hints})
             next_start = starts[i + 1] if i + 1 < len(starts) else T_all
             if carry_hint:
-                aux_cpu = F.interpolate(s1["aux"][0, :, 0:1].float(), size=(H, W), mode="bilinear", align_corners=False).clamp(0.0, 1.0).to("cpu", dtype=torch.bfloat16)
                 for j, t_abs in enumerate(range(t0, t1)):
                     carry_cache[t_abs] = aux_cpu[j].clone()
-                for old_t in [k for k in carry_cache if k < next_start]:
-                    del carry_cache[old_t]
-                del aux_cpu
+                for cache in (carry_cache, back_hints):
+                    for old_t in [k for k in cache if k < next_start]:
+                        del cache[old_t]
 
             w = rt.taper_weights(Tc, overlap, is_first=(i == 0), is_last=(i == len(starts) - 1), device="cpu", dtype=torch.float32)
             weighted, w_np = (baton_gpu * w.to(device).view(Tc, 1, 1, 1)).to("cpu").numpy(), w.numpy()
             for j, t_abs in enumerate(range(t0, t1)):
                 live_acc[t_abs] = weighted[j].copy() if t_abs not in live_acc else (live_acc[t_abs] + weighted[j])
                 live_w[t_abs] = float(w_np[j]) + live_w.get(t_abs, 0.0)
-            del s1, baton_gpu, weighted, w, w_np, cradio_feat, moge_feat, rvm_feat
-            del rgb_c, hint_c, hq_c, hint_cpu, hq_cpu, model_chunk, display_chunk
+            del baton_gpu, aux_cpu, weighted, w, w_np, model_chunk, display_chunk
             flush_before(next_start)
 
         torch.cuda.synchronize()
@@ -433,7 +476,7 @@ def run_sparse_hann_stage1(rt, model, source, meta, *, chunk, stride, baton_path
         reader.close()
     if baton_fp16 is not None:
         baton_fp16.flush()
-    del baton_fp16, live_acc, live_w, rvm_map, cradio_map, moge_map
+    del baton_fp16, live_acc, live_w, carry_cache, back_hints, rvm_map, cradio_map, moge_map
     torch.cuda.empty_cache()
 
 
@@ -441,7 +484,7 @@ def run_preview(args, rt) -> None:
     import cv2, numpy as np, torch
     out_dir, frame_dir = Path(args.output_dir), Path(args.output_dir) / "frame_in"
     report(args.progress_file, 10.0, f"Extracting frame {args.preview_frame}...")
-    extract_media(args.ffmpeg_bin, args.input, args.preview_frame, 1, frame_dir / "frame_0000.png", False)
+    extract_media(args.ffmpeg_bin, args.input, args.preview_frame, 1, frame_dir / "frame_0000.png", False, args.source_fps)
 
     report(args.progress_file, 25.0, "Loading CorridorKey 2.0 model...")
     model = rt.load_model(rt.RuntimePaths.from_package(args.repo, None), device="cpu")
@@ -507,12 +550,12 @@ def run_full_key(args, rt) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     work_dir.mkdir(parents=True, exist_ok=True)
 
-    input_path = args.input
-    if args.start_frame > 0 or args.num_frames > 0:
-        report(args.progress_file, 5.0, "Extracting clip frame range...")
-        sliced = work_dir / "clip_slice.mp4"
-        extract_media(args.ffmpeg_bin, args.input, max(0, args.start_frame), args.num_frames, sliced, True)
-        input_path = str(sliced)
+    # Always conform the clip slice to constant frame rate matching GoZen's timeline fps
+    # so VFR recordings keep every hint frame and output frame locked in sync.
+    report(args.progress_file, 5.0, "Preparing constant-framerate clip...")
+    sliced = work_dir / "clip_slice.mp4"
+    extract_media(args.ffmpeg_bin, args.input, max(0, args.start_frame), args.num_frames, sliced, True, args.source_fps)
+    input_path = str(sliced)
 
     report(args.progress_file, 12.0, "Loading CorridorKey 2.0 model...")
     model = rt.load_model(rt.RuntimePaths.from_package(args.repo, None), device="cpu")
@@ -585,7 +628,7 @@ def run_full_key(args, rt) -> None:
                     writers[name].write_many(frames)
                 del logits, baton_t, rgb_t
 
-        run_sparse_hann_stage1(rt, model, input_path, meta, chunk=cfg.hann_chunk, stride=cfg.hann_stride, baton_path=baton_path, sparse_hints=sparse_hints, user_hq=cfg.hint_quality, rvm_path=rvm_feat_path, found_paths=foundation_paths, carry_hint=cfg.carry_hint, carry_hq=cfg.carry_hint_quality, on_baton=None if cfg.low_vram else write_batches, progress_file=args.progress_file)
+        run_sparse_hann_stage1(rt, model, input_path, meta, chunk=cfg.hann_chunk, stride=cfg.hann_stride, baton_path=baton_path, sparse_hints=sparse_hints, user_hq=cfg.hint_quality, rvm_path=rvm_feat_path, found_paths=foundation_paths, carry_hint=cfg.carry_hint, carry_hq=cfg.carry_hint_quality, bidirectional=args.bidirectional_hints, on_baton=None if cfg.low_vram else write_batches, progress_file=args.progress_file)
 
         if cfg.low_vram:
             report(args.progress_file, 86.0, "Rendering final frames (Stage 2)...")
@@ -622,8 +665,9 @@ def main() -> None:
         ("--progress_file", {}), ("--result_json", {}), ("--log_file", {}), ("--ffmpeg_bin", {"default": "ffmpeg"}),
         ("--sparse_hints_json", {}), ("--preview_frame", {"type": int, "default": -1}), ("--preview_hint", {}),
         ("--hint_quality", {"type": float, "default": 0.65}), ("--despill", {"type": float, "default": 0.5}),
-        ("--outputs", {"default": "cutout"}), ("--low_vram", {"action": "store_true"}),
+        ("--outputs", {"default": "cutout"}), ("--low_vram", {"action": "store_true"}), ("--bidirectional_hints", {"action": "store_true"}),
         ("--start_frame", {"type": int, "default": 0}), ("--num_frames", {"type": int, "default": -1}),
+        ("--source_fps", {"type": float, "default": 0.0}),
         ("--clip_stem", {"default": "keyed"}), ("--gpu_backend", {"default": "cuda"}), ("--rocm_gfx_override", {"default": ""}),
     ]:
         ap.add_argument(flag, **kw)

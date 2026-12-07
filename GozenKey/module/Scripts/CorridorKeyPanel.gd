@@ -300,7 +300,7 @@ func _on_source_selected(index : int, preserve_range : bool = false, prev_in : i
 		"file_id": int(raw["file_id"]), "clip_id": int(raw["clip_id"]), "clip_origin_start": int(raw["clip_start"]),
 		"clip_begin_src": clip_begin_src, "clip_start_frame": int(raw["clip_start"]), "clip_track": int(raw["clip_track"]),
 		"start_frame": start_f, "end_frame": end_f, "num_frames": maxi(1, end_f - start_f + 1),
-		"trimmed": start_f > 0 || end_f < max_src, "output_stem": str(raw["base_name"]),
+		"trimmed": start_f > 0 || end_f < max_src, "output_stem": str(raw["base_name"]), "source_fps": _video_fps,
 	}
 	_updating_frame_ui = true
 	for ctrl : Range in [%StartFrameSpin, %EndFrameSpin, _frame_slider, _frame_spin]:
@@ -683,7 +683,7 @@ func _on_preview_frame_pressed() -> void:
 	var hint_png : String = _save_single_hint_to_disk(_current_src_frame, _hints[_current_src_frame] as Image) if _hints.has(_current_src_frame) else ""
 	KeyRuntime.instance.runner.run_preview_frame(
 			tools, str(_active_src["path"]), _current_src_frame, hint_png,
-			trust, %DespillSlider.value, %LowVramCheck.button_pressed)
+			trust, %DespillSlider.value, %LowVramCheck.button_pressed, _video_fps)
 
 
 func _on_run_key_pressed() -> void:

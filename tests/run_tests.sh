@@ -81,6 +81,56 @@ PY
 if command -v ffmpeg >/dev/null 2>&1; then
 	ffmpeg -y -v error -f lavfi -i testsrc=duration=4:size=320x180:rate=30 -c:v libx264 -pix_fmt yuv420p "$WORK_DIR/clip_a.mp4"
 	ffmpeg -y -v error -f lavfi -i smptebars=duration=4:size=320x180:rate=30 -c:v libx264 -pix_fmt yuv420p "$WORK_DIR/clip_b.mp4"
+
+	# Verify worker.py extract_media keeps preview frame and full-clip CFR slice aligned on a VFR video
+	python3 - "$REPO_DIR" "$WORK_DIR" <<'PY'
+import importlib.util, pathlib, re, subprocess, sys
+repo, work = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+src = (repo / "GozenKey/module/Scripts/KeyJobRunner.gd").read_text()
+worker_code = re.search(r'func _get_worker_python_source\(\) -> String:\s+return """(.*?)"""', src, re.S).group(1)
+worker_py = work / "worker_check.py"
+worker_py.write_text(worker_code)
+spec = importlib.util.spec_from_file_location("worker_check", str(worker_py))
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+# Build a VFR mp4 (slow timestamps in first half, fast in second half)
+vfr_mp4 = work / "vfr_test.mp4"
+subprocess.run([
+    "ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=duration=3:size=160x90:rate=30",
+    "-vf", "setpts='if(lt(N,30),N*0.05/TB,1.5/TB+(N-30)*0.02/TB)'",
+    "-fps_mode", "passthrough", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(vfr_mp4),
+], check=True)
+
+start_f, num_f, fps = 5, 50, 30.0
+slice_mp4 = work / "vfr_slice.mp4"
+mod.extract_media("ffmpeg", str(vfr_mp4), start_f, num_f, slice_mp4, True, fps)
+
+def raw_rgb(path):
+    return subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(path), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+
+def frame_diff(a, b):
+    assert len(a) == len(b) and len(a) > 0
+    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+for check_f in (15, 42):
+    prev_png = work / f"vfr_prev_{check_f}.png"
+    mod.extract_media("ffmpeg", str(vfr_mp4), check_f, 1, prev_png, False, fps)
+    raw_prev = raw_rgb(prev_png)
+    k = check_f - start_f
+    diffs = {}
+    for off in (-1, 0, 1):
+        out_png = work / f"vfr_slice_{check_f}_{off}.png"
+        subprocess.run([
+            "ffmpeg", "-y", "-v", "error", "-i", str(slice_mp4),
+            "-vf", f"select=eq(n\\,{k + off})", "-vframes", "1", str(out_png),
+        ], check=True)
+        diffs[off] = frame_diff(raw_prev, raw_rgb(out_png))
+    assert diffs[0] < 8.0 and diffs[0] < diffs[-1] and diffs[0] < diffs[1], (
+        f"VFR frame mismatch at f={check_f} (k={k}): diffs={diffs}"
+    )
+print("VFR hint-to-video sync check: PASS (0-frame drift in slow and fast VFR regions)")
+PY
 else
 	echo "Warning: ffmpeg not found; GoZen Key video clip tests will be skipped."
 fi
