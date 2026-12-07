@@ -1,49 +1,40 @@
 extends SceneTree
 
-
 # Run with: godot --headless --script export_module.gd
-# Packs module/ into gozen_key.gzmodule with res://modules/gozen_key/ virtual paths.
 
 const MODULE_FOLDER : String = "gozen_key"
 
 
 func _init() -> void:
-	var root_dir : String = (get_script() as Resource).resource_path.get_base_dir()
-	var source_dir : String = root_dir.path_join("module")
-	var output_path : String = root_dir.path_join(MODULE_FOLDER + ".gzmodule")
-
+	var root : String = (get_script() as Resource).resource_path.get_base_dir()
+	if root.begins_with("res://"):
+		root = ProjectSettings.globalize_path(root)
+	var src : String = root.path_join("module")
+	if !DirAccess.dir_exists_absolute(src):
+		printerr("Missing module/ directory: " + src)
+		quit(1)
+		return
+	var out : String = root.path_join(MODULE_FOLDER + ".gzmodule")
 	var packer := PCKPacker.new()
-	if packer.pck_start(output_path) != OK:
-		printerr("GoZenKey: Failed to start PCK at ", output_path)
+	if packer.pck_start(out) != OK:
+		printerr("Failed to start PCK: " + out)
 		quit(1)
 		return
-
-	var count : int = _pack_dir(packer, source_dir, "res://modules/" + MODULE_FOLDER)
-	if packer.flush(true) != OK:
-		printerr("GoZenKey: Failed to flush PCK")
+	var count : int = _pack_dir(packer, src, "res://modules/" + MODULE_FOLDER)
+	if packer.flush() != OK:
+		printerr("Failed to flush PCK: " + out)
 		quit(1)
 		return
-
-	print("GoZenKey: Packed %d files into '%s'" % [count, output_path])
+	print("Packed %d files -> %s" % [count, out])
 	quit(0)
 
 
-func _pack_dir(packer : PCKPacker, disk_dir : String, virtual_dir : String) -> int:
-	var dir : DirAccess = DirAccess.open(disk_dir)
-	if dir == null:
-		return 0
-
-	var packed : int = 0
-	dir.list_dir_begin()
-	var entry : String = dir.get_next()
-	while entry != "":
-		if !entry.begins_with("."):
-			var disk_path : String = disk_dir.path_join(entry)
-			var virtual_path : String = virtual_dir.path_join(entry)
-			if dir.current_is_dir():
-				packed += _pack_dir(packer, disk_path, virtual_path)
-			elif packer.add_file(virtual_path, disk_path) == OK:
-				packed += 1
-		entry = dir.get_next()
-	dir.list_dir_end()
-	return packed
+func _pack_dir(packer : PCKPacker, fs_dir : String, virt_dir : String) -> int:
+	var count : int = 0
+	for d : String in DirAccess.get_directories_at(fs_dir):
+		if !d.begins_with("."):
+			count += _pack_dir(packer, fs_dir.path_join(d), virt_dir.path_join(d))
+	for f : String in DirAccess.get_files_at(fs_dir):
+		if !f.begins_with(".") && packer.add_file(virt_dir.path_join(f), fs_dir.path_join(f)) == OK:
+			count += 1
+	return count
