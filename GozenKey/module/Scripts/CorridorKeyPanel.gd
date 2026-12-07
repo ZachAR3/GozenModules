@@ -6,6 +6,7 @@ const KeyJobRunner = preload("res://modules/gozen_key/Scripts/KeyJobRunner.gd")
 
 const MODULE_FOLDER : String = "gozen_key"
 const TRUST_VALUES : Array[float] = [0.50, 0.65, 0.95]
+const OUTPUT_TYPES : PackedStringArray = ["cutout", "alpha", "fg", "checker"]
 
 # Keep direct refs for PainterBlock children because PainterBlock reparents when expanded.
 @onready var _painter_block : VBoxContainer = %PainterBlock
@@ -48,10 +49,9 @@ func _init() -> void:
 func _ready() -> void:
 	KeyRuntime.ensure_initialized()
 	%DespillSlider.value = clampf(float(Settings.get_module_setting(MODULE_FOLDER, "default_despill", 0.5)), 0.0, 1.0)
-	%DespillLabel.text = "Despill: %.2f" % %DespillSlider.value
+	%DespillLabel.text = "%.2f" % %DespillSlider.value
 	var def_trust : float = float(Settings.get_module_setting(MODULE_FOLDER, "default_hint_quality", 0.65))
 	%TrustPresetOption.selected = 0 if def_trust <= 0.57 else (2 if def_trust >= 0.82 else 1)
-	%LowVramCheck.button_pressed = bool(Settings.get_module_setting(MODULE_FOLDER, "default_low_vram", false))
 	_wire_ui()
 	_try_bind_runtime()
 	_refresh_sources()
@@ -136,7 +136,7 @@ func _wire_ui() -> void:
 	_preview_view_option.item_selected.connect(func(idx : int) -> void:
 		_hint_canvas.preview_mode = idx
 		_hint_canvas.queue_redraw())
-	%DespillSlider.value_changed.connect(func(v : float) -> void: %DespillLabel.text = "Despill: %.2f" % v)
+	%DespillSlider.value_changed.connect(func(v : float) -> void: %DespillLabel.text = "%.2f" % v)
 	%RunKeyBtn.pressed.connect(_on_run_key_pressed)
 	%JobStatusLabel.mouse_filter = Control.MOUSE_FILTER_STOP
 	%JobStatusLabel.gui_input.connect(func(event : InputEvent) -> void:
@@ -706,25 +706,18 @@ func _on_preview_frame_pressed() -> void:
 	var hint_png : String = _save_single_hint_to_disk(_current_src_frame, _hints[_current_src_frame] as Image) if _hints.has(_current_src_frame) else ""
 	KeyRuntime.instance.runner.run_preview_frame(
 			tools, str(_active_src["path"]), _current_src_frame, hint_png,
-			trust, %DespillSlider.value, %LowVramCheck.button_pressed, _video_fps)
+			trust, %DespillSlider.value, _video_fps)
 
 
 func _on_run_key_pressed() -> void:
 	if _active_src.is_empty() || KeyRuntime.instance == null || _is_vram_blocked():
 		return
-	var outputs := PackedStringArray()
-	for pair : Array in [[%OutCutoutCheck, "cutout"], [%OutAlphaCheck, "alpha"], [%OutFgCheck, "fg"], [%OutCheckerCheck, "checker"]]:
-		if (pair[0] as CheckBox).button_pressed:
-			outputs.append(str(pair[1]))
-	if outputs.is_empty():
-		NotificationManager.warning("GoZen Key: Select at least one output type.")
-		return
 	var trust : float = TRUST_VALUES[clampi(%TrustPresetOption.selected, 0, TRUST_VALUES.size() - 1)]
 	KeyRuntime.instance.runner.run_key_clip(
 			KeyRuntime.instance.tools, _active_src.duplicate(),
 			KeyRuntime.instance.get_output_dir(str(_active_src["output_stem"])),
-			_export_sparse_hints_map(), trust, %DespillSlider.value, outputs,
-			%LowVramCheck.button_pressed, %ApplyOption.selected)
+			_export_sparse_hints_map(), trust, %DespillSlider.value,
+			OUTPUT_TYPES[%OutputOption.selected], %ApplyOption.selected)
 
 
 func _on_job_finished(job_type : String, success : bool, payload : Dictionary) -> void:

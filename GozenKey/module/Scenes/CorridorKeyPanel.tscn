@@ -366,15 +366,17 @@ popup/item_3/id = 3
 [node name="Sep3" type="HSeparator" parent="Margin/Scroll/VBox"]
 layout_mode = 2
 
-[node name="TrustRow" type="HBoxContainer" parent="Margin/Scroll/VBox"]
+[node name="OptionsGrid" type="GridContainer" parent="Margin/Scroll/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 4
+columns = 2
 
-[node name="TrustLabel" type="Label" parent="Margin/Scroll/VBox/TrustRow"]
+[node name="TrustLabel" type="Label" parent="Margin/Scroll/VBox/OptionsGrid"]
 layout_mode = 2
 text = "Trust:"
 
-[node name="TrustPresetOption" type="OptionButton" parent="Margin/Scroll/VBox/TrustRow"]
+[node name="TrustPresetOption" type="OptionButton" parent="Margin/Scroll/VBox/OptionsGrid"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
@@ -389,16 +391,16 @@ popup/item_1/id = 1
 popup/item_2/text = "Clean Matte (0.95)"
 popup/item_2/id = 2
 
-[node name="DespillRow" type="HBoxContainer" parent="Margin/Scroll/VBox"]
+[node name="DespillTitle" type="Label" parent="Margin/Scroll/VBox/OptionsGrid"]
 layout_mode = 2
-theme_override_constants/separation = 4
+text = "Despill:"
 
-[node name="DespillLabel" type="Label" parent="Margin/Scroll/VBox/DespillRow"]
-unique_name_in_owner = true
+[node name="DespillRow" type="HBoxContainer" parent="Margin/Scroll/VBox/OptionsGrid"]
 layout_mode = 2
-text = "Despill: 0.50"
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
 
-[node name="DespillSlider" type="HSlider" parent="Margin/Scroll/VBox/DespillRow"]
+[node name="DespillSlider" type="HSlider" parent="Margin/Scroll/VBox/OptionsGrid/DespillRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 0)
 layout_mode = 2
@@ -408,52 +410,37 @@ max_value = 1.0
 step = 0.05
 value = 0.5
 
-[node name="OutputsLabel" type="Label" parent="Margin/Scroll/VBox"]
-layout_mode = 2
-text = "Outputs:"
-
-[node name="OutputsGrid" type="HFlowContainer" parent="Margin/Scroll/VBox"]
-layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 2
-
-[node name="OutCutoutCheck" type="CheckBox" parent="Margin/Scroll/VBox/OutputsGrid"]
+[node name="DespillLabel" type="Label" parent="Margin/Scroll/VBox/OptionsGrid/DespillRow"]
 unique_name_in_owner = true
 layout_mode = 2
-button_pressed = true
-text = "Cutout (.mov)"
+text = "0.50"
 
-[node name="OutAlphaCheck" type="CheckBox" parent="Margin/Scroll/VBox/OutputsGrid"]
+[node name="OutputLabel" type="Label" parent="Margin/Scroll/VBox/OptionsGrid"]
+layout_mode = 2
+text = "Output:"
+
+[node name="OutputOption" type="OptionButton" parent="Margin/Scroll/VBox/OptionsGrid"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
-text = "Alpha (.mp4)"
+size_flags_horizontal = 3
+clip_text = true
+item_count = 4
+selected = 0
+popup/item_0/text = "Transparent Cutout (.mov)"
+popup/item_0/id = 0
+popup/item_1/text = "Alpha Matte (.mp4)"
+popup/item_1/id = 1
+popup/item_2/text = "Foreground (.mp4)"
+popup/item_2/id = 2
+popup/item_3/text = "Checkerboard (.mp4)"
+popup/item_3/id = 3
 
-[node name="OutFgCheck" type="CheckBox" parent="Margin/Scroll/VBox/OutputsGrid"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "FG (.mp4)"
-
-[node name="OutCheckerCheck" type="CheckBox" parent="Margin/Scroll/VBox/OutputsGrid"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Checker (.mp4)"
-
-[node name="LowVramCheck" type="CheckBox" parent="Margin/Scroll/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
-tooltip_text = "Force staged low-VRAM inference (slower, uses less GPU memory)"
-text = "Low-VRAM mode"
-
-[node name="ApplyRow" type="HBoxContainer" parent="Margin/Scroll/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="ApplyLabel" type="Label" parent="Margin/Scroll/VBox/ApplyRow"]
+[node name="ApplyLabel" type="Label" parent="Margin/Scroll/VBox/OptionsGrid"]
 layout_mode = 2
 text = "Finish:"
 
-[node name="ApplyOption" type="OptionButton" parent="Margin/Scroll/VBox/ApplyRow"]
+[node name="ApplyOption" type="OptionButton" parent="Margin/Scroll/VBox/OptionsGrid"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
@@ -461,7 +448,7 @@ size_flags_horizontal = 3
 clip_text = true
 item_count = 3
 selected = 0
-popup/item_0/text = "Add Cutout Above Clip"
+popup/item_0/text = "Add Above Clip"
 popup/item_0/id = 0
 popup/item_1/text = "Replace Source Clip"
 popup/item_1/id = 1

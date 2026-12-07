@@ -34,13 +34,6 @@ name = "Default Despill Strength"
 description = "Default green/blue spill suppression applied to cutout and checkerboard outputs (0.0 to 1.0)."
 default_value = 0.5
 
-[sub_resource type="Resource" id="Resource_setting_low_vram"]
-script = ExtResource("8_setting")
-id = "default_low_vram"
-name = "Force Low-VRAM Mode"
-description = "Always use staged low-VRAM inference instead of automatic GPU memory selection."
-default_value = false
-
 [sub_resource type="Resource" id="Resource_setting_bidirectional"]
 script = ExtResource("8_setting")
 id = "bidirectional_hints"
@@ -87,5 +80,5 @@ name = "GoZen Key"
 description = "Self-contained CorridorKey 2.0 AI keying & rotoscoping studio for GoZen with rough frame hint painting, multi-frame hints, single-frame preview, and transparent RGBA cutout output."
 author = "Zach"
 version = "1.0"
-settings = Array[ExtResource("8_setting")]([SubResource("Resource_setting_autodock"), SubResource("Resource_setting_hint_quality"), SubResource("Resource_setting_despill"), SubResource("Resource_setting_low_vram"), SubResource("Resource_setting_bidirectional"), SubResource("Resource_setting_gpu_backend"), SubResource("Resource_setting_rocm_gfx"), SubResource("Resource_setting_python"), SubResource("Resource_setting_repo")])
+settings = Array[ExtResource("8_setting")]([SubResource("Resource_setting_autodock"), SubResource("Resource_setting_hint_quality"), SubResource("Resource_setting_despill"), SubResource("Resource_setting_bidirectional"), SubResource("Resource_setting_gpu_backend"), SubResource("Resource_setting_rocm_gfx"), SubResource("Resource_setting_python"), SubResource("Resource_setting_repo")])
 custom_panels = Array[ExtResource("2_panel")]([SubResource("Resource_panel")])

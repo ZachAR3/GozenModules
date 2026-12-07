@@ -43,12 +43,12 @@ func cancel_job() -> void:
 		_active_pid = -1
 
 
-func run_preview_frame(tools : Node, video_path : String, source_frame : int, hint_png_path : String, hint_quality : float, despill_strength : float, low_vram : bool, source_fps : float = 0.0) -> void:
+func run_preview_frame(tools : Node, video_path : String, source_frame : int, hint_png_path : String, hint_quality : float, despill_strength : float, source_fps : float = 0.0) -> void:
 	if _is_running:
 		NotificationManager.warning("GoZen Key: A job is already running.")
 		return
 	var work_dir : String = _make_job_dir("preview")
-	var args : PackedStringArray = _base_worker_args(tools, video_path, work_dir, work_dir, hint_quality, despill_strength, low_vram, source_fps)
+	var args : PackedStringArray = _base_worker_args(tools, video_path, work_dir, work_dir, hint_quality, despill_strength, source_fps)
 	args.append_array(PackedStringArray(["--preview_frame", str(source_frame)]))
 	if !hint_png_path.is_empty() && FileAccess.file_exists(hint_png_path):
 		args.append_array(PackedStringArray(["--preview_hint", hint_png_path]))
@@ -57,7 +57,7 @@ func run_preview_frame(tools : Node, video_path : String, source_frame : int, hi
 	})
 
 
-func run_key_clip(tools : Node, src : Dictionary, output_dir : String, sparse_hints : Dictionary, hint_quality : float, despill_strength : float, outputs : PackedStringArray, low_vram : bool, apply_mode : int) -> void:
+func run_key_clip(tools : Node, src : Dictionary, output_dir : String, sparse_hints : Dictionary, hint_quality : float, despill_strength : float, output : String, apply_mode : int) -> void:
 	if _is_running:
 		NotificationManager.warning("GoZen Key: A job is already running.")
 		return
@@ -71,10 +71,10 @@ func run_key_clip(tools : Node, src : Dictionary, output_dir : String, sparse_hi
 		hf.close()
 
 	var result_json : String = work_dir.path_join("result.json")
-	var args : PackedStringArray = _base_worker_args(tools, str(src["path"]), output_dir, work_dir, hint_quality, despill_strength, low_vram, float(src.get("source_fps", 0.0)))
+	var args : PackedStringArray = _base_worker_args(tools, str(src["path"]), output_dir, work_dir, hint_quality, despill_strength, float(src.get("source_fps", 0.0)))
 	args.append_array(PackedStringArray([
 		"--work_dir", work_dir, "--result_json", result_json, "--sparse_hints_json", hints_json,
-		"--outputs", ",".join(outputs), "--start_frame", str(int(src.get("start_frame", 0))),
+		"--outputs", output, "--start_frame", str(int(src.get("start_frame", 0))),
 		"--num_frames", str(int(src.get("num_frames", -1))),
 		"--clip_stem", str(src.get("output_stem", "keyed")),
 	]))
@@ -109,13 +109,9 @@ static func import_or_reload_media(paths : Array[String]) -> Array[FileData]:
 
 static func apply_keyed_outputs(output_map : Dictionary, apply_mode : int, src : Dictionary) -> String:
 	var all_paths : Array[String] = []
-	var primary_path : String = ""
-	for key : String in ["cutout", "checker", "alpha", "fg"]:
-		var p : String = str(output_map.get(key, ""))
-		if !p.is_empty() && FileAccess.file_exists(p):
-			all_paths.append(p)
-			if primary_path.is_empty():
-				primary_path = p
+	for p : Variant in output_map.values():
+		if FileAccess.file_exists(str(p)):
+			all_paths.append(str(p))
 	if all_paths.is_empty():
 		return "No output files were produced."
 
@@ -124,10 +120,6 @@ static func apply_keyed_outputs(output_map : Dictionary, apply_mode : int, src :
 		return "Imported %d output file(s) into Media Pool." % imported.size()
 
 	var primary : FileData = imported[0]
-	for f : FileData in imported:
-		if f.path == primary_path:
-			primary = f
-			break
 
 	var clip_id : int = int(src.get("clip_id", -1))
 	var clip_start : int = int(src.get("clip_start_frame", 0))
@@ -192,7 +184,7 @@ static func _is_track_free(track_idx : int, start_f : int, end_f : int) -> bool:
 	return true
 
 
-func _base_worker_args(tools : Node, video_path : String, output_dir : String, work_dir : String, hint_quality : float, despill : float, low_vram : bool, source_fps : float = 0.0) -> PackedStringArray:
+func _base_worker_args(tools : Node, video_path : String, output_dir : String, work_dir : String, hint_quality : float, despill : float, source_fps : float = 0.0) -> PackedStringArray:
 	_progress_file = work_dir.path_join("progress.txt")
 	var args := PackedStringArray([
 		_ensure_worker_script(), "--repo", tools.get_repo_dir(), "--input", video_path,
@@ -205,8 +197,6 @@ func _base_worker_args(tools : Node, video_path : String, output_dir : String, w
 	var gfx : String = tools.get_rocm_gfx_override()
 	if !gfx.is_empty():
 		args.append_array(PackedStringArray(["--rocm_gfx_override", gfx]))
-	if low_vram:
-		args.append("--low_vram")
 	return args
 
 
@@ -564,12 +554,9 @@ def run_full_key(args, rt) -> None:
     T_all, (H, W), (H_out, W_out), fps = int(meta["num_frames"]), meta["shape_hw"], meta["output_hw"], float(meta["native_fps"])
     meta["cutout_linear"], meta["despill_strength"] = False, float(args.despill)
 
-    cfg = rt.InferenceConfig(hann_chunk=16, hann_stride=8, auto_vram=True, low_vram=args.low_vram, carry_hint=True, hint_quality=float(args.hint_quality), carry_hint_quality=0.95, despill_strength=float(args.despill), outputs=outputs, temp_dir=work_dir / "tmp")
+    cfg = rt.InferenceConfig(hann_chunk=16, hann_stride=8, auto_vram=True, carry_hint=True, hint_quality=float(args.hint_quality), carry_hint_quality=0.95, despill_strength=float(args.despill), outputs=outputs, temp_dir=work_dir / "tmp")
     cfg.temp_dir.mkdir(parents=True, exist_ok=True)
     rt.apply_auto_vram(cfg, (H, W), T_all)
-    if args.low_vram:
-        cfg.low_vram, cfg.hann_chunk = True, min(cfg.hann_chunk, 24)
-        cfg.hann_stride = max(1, cfg.hann_chunk // 2)
 
     free_gb, mp = torch.cuda.mem_get_info()[0] / (1024 ** 3), (H * W) / 1e6
     if cfg.low_vram and free_gb >= 3.5:
@@ -666,7 +653,7 @@ def main() -> None:
         ("--progress_file", {}), ("--result_json", {}), ("--log_file", {}), ("--ffmpeg_bin", {"default": "ffmpeg"}),
         ("--sparse_hints_json", {}), ("--preview_frame", {"type": int, "default": -1}), ("--preview_hint", {}),
         ("--hint_quality", {"type": float, "default": 0.65}), ("--despill", {"type": float, "default": 0.5}),
-        ("--outputs", {"default": "cutout"}), ("--low_vram", {"action": "store_true"}), ("--bidirectional_hints", {"action": "store_true"}),
+        ("--outputs", {"default": "cutout"}), ("--bidirectional_hints", {"action": "store_true"}),
         ("--start_frame", {"type": int, "default": 0}), ("--num_frames", {"type": int, "default": -1}),
         ("--source_fps", {"type": float, "default": 0.0}),
         ("--clip_stem", {"default": "keyed"}), ("--gpu_backend", {"default": "cuda"}), ("--rocm_gfx_override", {"default": ""}),
