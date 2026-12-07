@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="GoZenModule" format=3]
+
+[ext_resource type="Script" uid="uid://bxqfbvdauxheh" path="res://scripts/classes/modules/gozen_module_effect.gd" id="1_effect"]
+[ext_resource type="Script" uid="uid://dgyc50ducwiqn" path="res://scripts/classes/modules/gozen_module_panel.gd" id="2_panel"]
+[ext_resource type="Script" uid="uid://bupjtpen4yap5" path="res://scripts/classes/modules/gozen_module.gd" id="3_mod"]
+[ext_resource type="PackedScene" path="res://modules/gozen_key/Scenes/CorridorKeyPanel.tscn" id="4_panel_scene"]
+[ext_resource type="Script" uid="uid://c5dmnury61k0a" path="res://scripts/classes/modules/gozen_module_scene.gd" id="5_scene"]
+[ext_resource type="Script" uid="uid://bc60ffhh1gpmq" path="res://scripts/classes/modules/gozen_module_theme.gd" id="6_theme"]
+[ext_resource type="Script" uid="uid://iwug055y5eyg" path="res://scripts/classes/modules/gozen_module_transition.gd" id="7_trans"]
+[ext_resource type="Script" uid="uid://dhlfblonhwake" path="res://scripts/classes/modules/gozen_module_setting.gd" id="8_setting"]
+
+[sub_resource type="Resource" id="Resource_panel"]
+script = ExtResource("2_panel")
+scene = ExtResource("4_panel_scene")
+
+[sub_resource type="Resource" id="Resource_setting_autodock"]
+script = ExtResource("8_setting")
+id = "auto_dock_right"
+name = "Auto-Dock in Right Side Panel"
+description = "Automatically add the CorridorKey tab next to Effects on the right side when GoZen opens."
+default_value = true
+
+[sub_resource type="Resource" id="Resource_setting_hint_quality"]
+script = ExtResource("8_setting")
+id = "default_hint_quality"
+name = "Default Hint Trust"
+description = "How strictly CorridorKey follows your drawn hints (0.50 = loose rough mask, 0.95 = clean matte)."
+default_value = 0.65
+
+[sub_resource type="Resource" id="Resource_setting_despill"]
+script = ExtResource("8_setting")
+id = "default_despill"
+name = "Default Despill Strength"
+description = "Default green/blue spill suppression applied to cutout and checkerboard outputs (0.0 to 1.0)."
+default_value = 0.5
+
+[sub_resource type="Resource" id="Resource_setting_low_vram"]
+script = ExtResource("8_setting")
+id = "default_low_vram"
+name = "Force Low-VRAM Mode"
+description = "Always use staged low-VRAM inference instead of automatic GPU memory selection."
+default_value = false
+
+[sub_resource type="Resource" id="Resource_setting_python"]
+script = ExtResource("8_setting")
+id = "custom_python_path"
+name = "Custom Python Executable"
+description = "Optional path to an existing Python executable with CorridorKey 2.0 dependencies installed."
+default_value = ""
+
+[sub_resource type="Resource" id="Resource_setting_repo"]
+script = ExtResource("8_setting")
+id = "custom_corridorkey_dir"
+name = "Custom CorridorKey 2.0 Folder"
+description = "Optional path to an existing CorridorKey2.0 checkout containing infer.py, weights/, and vfms/."
+default_value = ""
+
+[resource]
+script = ExtResource("3_mod")
+name = "GoZen Key"
+description = "Self-contained CorridorKey 2.0 AI keying & rotoscoping studio for GoZen with rough frame hint painting, multi-frame hints, single-frame preview, and transparent RGBA cutout output."
+author = "Zach"
+version = "1.0"
+settings = Array[ExtResource("8_setting")]([SubResource("Resource_setting_autodock"), SubResource("Resource_setting_hint_quality"), SubResource("Resource_setting_despill"), SubResource("Resource_setting_low_vram"), SubResource("Resource_setting_python"), SubResource("Resource_setting_repo")])
+custom_panels = Array[ExtResource("2_panel")]([SubResource("Resource_panel")])

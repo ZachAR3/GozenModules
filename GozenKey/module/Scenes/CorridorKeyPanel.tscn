@@ -1,0 +1,499 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://modules/gozen_key/Scripts/CorridorKeyPanel.gd" id="1_panel"]
+[ext_resource type="Script" path="res://modules/gozen_key/Scripts/KeyHintCanvas.gd" id="2_canvas"]
+
+[node name="CorridorKey" type="PanelContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_panel")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Scroll" type="ScrollContainer" parent="Margin"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="Margin/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TitleLabel" type="Label" parent="Margin/Scroll/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CorridorKey 2.0"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="OpenFolderBtn" type="Button" parent="Margin/Scroll/VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Open GoZen Key data & models folder"
+text = "Folder"
+
+[node name="CleanupMenuBtn" type="MenuButton" parent="Margin/Scroll/VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Clean caches, model weights, or uninstall isolated environment"
+text = "Clean"
+flat = false
+
+[node name="RefreshBtn" type="Button" parent="Margin/Scroll/VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Refresh"
+
+[node name="SetupBox" type="VBoxContainer" parent="Margin/Scroll/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SetupStatusLabel" type="Label" parent="Margin/Scroll/VBox/SetupBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Checking CorridorKey 2.0 environment..."
+autowrap_mode = 3
+
+[node name="SetupBtnRow" type="HBoxContainer" parent="Margin/Scroll/VBox/SetupBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SetupBtn" type="Button" parent="Margin/Scroll/VBox/SetupBox/SetupBtnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Install CorridorKey 2.0 & Weights"
+clip_text = true
+
+[node name="CancelSetupBtn" type="Button" parent="Margin/Scroll/VBox/SetupBox/SetupBtnRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Cancel"
+
+[node name="SetupProgress" type="ProgressBar" parent="Margin/Scroll/VBox/SetupBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+max_value = 100.0
+
+[node name="Sep1" type="HSeparator" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+
+[node name="SourceRow" type="HBoxContainer" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SourceLabel" type="Label" parent="Margin/Scroll/VBox/SourceRow"]
+layout_mode = 2
+text = "Source:"
+
+[node name="SourceOption" type="OptionButton" parent="Margin/Scroll/VBox/SourceRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="RangeCheck" type="CheckBox" parent="Margin/Scroll/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+button_pressed = true
+tooltip_text = "Use the selected timeline clip's frame bounds as the default In/Out range"
+text = "Clip bounds as default"
+
+[node name="FrameRangeRow" type="HFlowContainer" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="StartLabel" type="Label" parent="Margin/Scroll/VBox/FrameRangeRow"]
+layout_mode = 2
+text = "In:"
+
+[node name="StartFrameSpin" type="SpinBox" parent="Margin/Scroll/VBox/FrameRangeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 0)
+layout_mode = 2
+max_value = 0.0
+step = 1.0
+
+[node name="SetStartBtn" type="Button" parent="Margin/Scroll/VBox/FrameRangeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Set Start (In) frame to current painter frame"
+text = "Set"
+
+[node name="EndLabel" type="Label" parent="Margin/Scroll/VBox/FrameRangeRow"]
+layout_mode = 2
+text = "Out:"
+
+[node name="EndFrameSpin" type="SpinBox" parent="Margin/Scroll/VBox/FrameRangeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 0)
+layout_mode = 2
+max_value = 0.0
+step = 1.0
+
+[node name="SetEndBtn" type="Button" parent="Margin/Scroll/VBox/FrameRangeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Set End (Out) frame to current painter frame"
+text = "Set"
+
+[node name="SourceInfoLabel" type="Label" parent="Margin/Scroll/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "No video clip selected."
+autowrap_mode = 3
+
+[node name="Sep2" type="HSeparator" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+
+[node name="HintHeaderRow" type="HBoxContainer" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="HintHeaderLabel" type="Label" parent="Margin/Scroll/VBox/HintHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Hint Painter"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SyncPlayheadBtn" type="Button" parent="Margin/Scroll/VBox/HintHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Jump to GoZen's current playhead frame"
+text = "Playhead"
+
+[node name="ExpandBtn" type="Button" parent="Margin/Scroll/VBox/HintHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Open hint painter in a large fullscreen window"
+text = "Expand"
+
+[node name="PainterHost" type="VBoxContainer" parent="Margin/Scroll/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PainterBlock" type="VBoxContainer" parent="Margin/Scroll/VBox/PainterHost"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="HintCanvas" type="Control" parent="Margin/Scroll/VBox/PainterHost/PainterBlock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 150)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("2_canvas")
+
+[node name="ScrubRow" type="HBoxContainer" parent="Margin/Scroll/VBox/PainterHost/PainterBlock"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PrevFrameBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/ScrubRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "<"
+
+[node name="FrameSlider" type="HSlider" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/ScrubRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 0.0
+step = 1.0
+
+[node name="NextFrameBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/ScrubRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ">"
+
+[node name="FrameSpin" type="SpinBox" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/ScrubRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 0)
+layout_mode = 2
+max_value = 0.0
+step = 1.0
+prefix = "f"
+
+[node name="PaintToolsRow" type="HFlowContainer" parent="Margin/Scroll/VBox/PainterHost/PainterBlock"]
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="PaintBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/PaintToolsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+tooltip_text = "Paint subject (Left-click drag)"
+text = "Paint"
+
+[node name="EraseBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/PaintToolsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+tooltip_text = "Erase background (or Right-click drag)"
+text = "Erase"
+
+[node name="UndoBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/PaintToolsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Undo stroke (Ctrl+Z)"
+text = "Undo"
+
+[node name="CopyPrevBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/PaintToolsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Copy mask from nearest previous hint frame"
+text = "Copy Prev"
+
+[node name="ClearFrameBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/PaintToolsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Clear"
+
+[node name="BrushRow" type="HBoxContainer" parent="Margin/Scroll/VBox/PainterHost/PainterBlock"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BrushLabel" type="Label" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/BrushRow"]
+layout_mode = 2
+text = "Brush:"
+
+[node name="BrushSlider" type="HSlider" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/BrushRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 1.0
+max_value = 120.0
+value = 24.0
+
+[node name="OnionCheck" type="CheckBox" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/BrushRow"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+tooltip_text = "Show previous hint frame faintly in orange"
+text = "Onion"
+
+[node name="HintListRow" type="HFlowContainer" parent="Margin/Scroll/VBox/PainterHost/PainterBlock"]
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="HintCountLabel" type="Label" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/HintListRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Hints: 0"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="PrevHintBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/HintListRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Jump to previous hint frame"
+text = "Prev"
+
+[node name="NextHintBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/HintListRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Jump to next hint frame"
+text = "Next"
+
+[node name="ClearAllHintsBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/HintListRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Clear All"
+
+[node name="HintChipsBox" type="HFlowContainer" parent="Margin/Scroll/VBox/PainterHost/PainterBlock"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="PreviewRow" type="HBoxContainer" parent="Margin/Scroll/VBox/PainterHost/PainterBlock"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PreviewFrameBtn" type="Button" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/PreviewRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Run a quick 1-frame CorridorKey test on the current frame"
+text = "Test Frame"
+clip_text = true
+
+[node name="PreviewViewOption" type="OptionButton" parent="Margin/Scroll/VBox/PainterHost/PainterBlock/PreviewRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+clip_text = true
+item_count = 4
+selected = 0
+popup/item_0/text = "Paint View"
+popup/item_0/id = 0
+popup/item_1/text = "Checker"
+popup/item_1/id = 1
+popup/item_2/text = "Alpha"
+popup/item_2/id = 2
+popup/item_3/text = "Cutout"
+popup/item_3/id = 3
+
+[node name="Sep3" type="HSeparator" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+
+[node name="TrustRow" type="HBoxContainer" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TrustLabel" type="Label" parent="Margin/Scroll/VBox/TrustRow"]
+layout_mode = 2
+text = "Trust:"
+
+[node name="TrustPresetOption" type="OptionButton" parent="Margin/Scroll/VBox/TrustRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+item_count = 3
+selected = 1
+popup/item_0/text = "Loose Scribble (0.50)"
+popup/item_0/id = 0
+popup/item_1/text = "Rough Brush (0.65)"
+popup/item_1/id = 1
+popup/item_2/text = "Clean Matte (0.95)"
+popup/item_2/id = 2
+
+[node name="DespillRow" type="HBoxContainer" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DespillLabel" type="Label" parent="Margin/Scroll/VBox/DespillRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Despill: 0.50"
+
+[node name="DespillSlider" type="HSlider" parent="Margin/Scroll/VBox/DespillRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 0.5
+
+[node name="OutputsLabel" type="Label" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+text = "Outputs:"
+
+[node name="OutputsGrid" type="HFlowContainer" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 2
+
+[node name="OutCutoutCheck" type="CheckBox" parent="Margin/Scroll/VBox/OutputsGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Cutout (.mov)"
+
+[node name="OutAlphaCheck" type="CheckBox" parent="Margin/Scroll/VBox/OutputsGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Alpha (.mp4)"
+
+[node name="OutFgCheck" type="CheckBox" parent="Margin/Scroll/VBox/OutputsGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "FG (.mp4)"
+
+[node name="OutCheckerCheck" type="CheckBox" parent="Margin/Scroll/VBox/OutputsGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Checker (.mp4)"
+
+[node name="LowVramCheck" type="CheckBox" parent="Margin/Scroll/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+tooltip_text = "Force staged low-VRAM inference (slower, uses less GPU memory)"
+text = "Low-VRAM mode"
+
+[node name="ApplyRow" type="HBoxContainer" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ApplyLabel" type="Label" parent="Margin/Scroll/VBox/ApplyRow"]
+layout_mode = 2
+text = "Finish:"
+
+[node name="ApplyOption" type="OptionButton" parent="Margin/Scroll/VBox/ApplyRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+item_count = 3
+selected = 0
+popup/item_0/text = "Add Cutout Above Clip"
+popup/item_0/id = 0
+popup/item_1/text = "Replace Source Clip"
+popup/item_1/id = 1
+popup/item_2/text = "Media Pool Only"
+popup/item_2/id = 2
+
+[node name="RunRow" type="HBoxContainer" parent="Margin/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="RunKeyBtn" type="Button" parent="Margin/Scroll/VBox/RunRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Key selected range with CorridorKey 2.0"
+text = "Key Clip"
+clip_text = true
+
+[node name="CancelJobBtn" type="Button" parent="Margin/Scroll/VBox/RunRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Cancel"
+
+[node name="JobProgress" type="ProgressBar" parent="Margin/Scroll/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+max_value = 100.0
+
+[node name="JobStatusLabel" type="Label" parent="Margin/Scroll/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 3
