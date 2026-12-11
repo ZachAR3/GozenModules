@@ -30,6 +30,7 @@ pairs = [
     ("GozenAudio/module/Scripts/AudioAIPanel.gd", "GozenAudio/module/Scenes/AudioAIPanel.tscn"),
     ("GozenDev/module/Scripts/DevSuitePanel.gd", "GozenDev/module/Scenes/DevSuitePanel.tscn"),
     ("GozenKey/module/Scripts/CorridorKeyPanel.gd", "GozenKey/module/Scenes/CorridorKeyPanel.tscn"),
+    ("GozenTheme/module/Scripts/ThemeMakerPanel.gd", "GozenTheme/module/Scenes/ThemeMakerPanel.tscn"),
 ]
 for gd_rel, tscn_rel in pairs:
     uniques, cur = set(), None
@@ -135,7 +136,33 @@ else
 	echo "Warning: ffmpeg not found; GoZen Key video clip tests will be skipped."
 fi
 
-echo "=== 4. Running live GoZen E2E test suite ==="
+echo "=== 4. Running GPU shader render verification ==="
+if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+	echo "SKIPPED: no display available (GPU render test needs a window)."
+else
+GPU_TSCN="$TMP_ROOT/gpu_runner.tscn"
+cat > "$GPU_TSCN" <<EOF
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="$REPO_DIR/tests/gpu_shader_test.gd" id="1"]
+
+[node name="GozenDevGpuShaderTest" type="Node"]
+script = ExtResource("1")
+EOF
+GPU_LOG="$TMP_ROOT/gpu.log"
+set +e
+XDG_CONFIG_HOME="$CFG_DIR" timeout 30 godot --path "$GOZEN_SRC" "$GPU_TSCN" > "$GPU_LOG" 2>&1
+GPU_EXIT=$?
+set -e
+grep -E "(--- |\[PASS\]|\[FAIL\]|GPU Shader|SKIPPED)" "$GPU_LOG" || true
+if [ "$GPU_EXIT" -ne 0 ]; then
+	echo "GPU shader render verification failed (exit $GPU_EXIT). Tail of log:"
+	tail -n 30 "$GPU_LOG"
+	exit "$GPU_EXIT"
+fi
+fi
+
+echo "=== 5. Running live GoZen E2E test suite ==="
 RUNNER_TSCN="$TMP_ROOT/runner.tscn"
 cat > "$RUNNER_TSCN" <<EOF
 [gd_scene load_steps=2 format=3]
@@ -155,7 +182,7 @@ set -e
 
 grep -E "(=== |--- |\[PASS\]|\[FAIL\]|FAILURES:)" "$LOG_FILE" || true
 
-MOD_ERRORS="$(grep -n -E "(SCRIPT ERROR|ERROR:|WARNING:).*modules/(gosprite|gozen_audio|gozen_dev|gozen_key)" "$LOG_FILE" || true)"
+MOD_ERRORS="$(grep -n -E "(SCRIPT ERROR|ERROR:|WARNING:).*modules/(gosprite|gozen_audio|gozen_dev|gozen_key|gozen_theme)" "$LOG_FILE" || true)"
 if [ -n "$MOD_ERRORS" ]; then
 	echo "=== Module warnings/errors detected ==="
 	echo "$MOD_ERRORS"

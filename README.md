@@ -8,8 +8,9 @@ A collection of custom modules for [GoZen](https://github.com/VoylinsGamedevJour
 | --- | --- | --- |
 | [**GoSprite**](GoSprite/README.md) | `gosprite.gzmodule` | Native Aseprite (`.ase`, `.aseprite`, `.fli`/`.flc`, sprite sheet `.json`) importer with animation tags and per-clip properties. |
 | [**GoZen Audio**](GozenAudio/README.md) | `gozen_audio.gzmodule` | Local Audio AI suite: Whisper transcription & subtitles, DeepFilterNet voice denoise, Demucs stem splitting, and offline silence removal. |
-| [**GoZen Dev**](GozenDev/README.md) | `gozen_dev.gzmodule` | Data-driven code & diff animator, 2D function/vector/matrix plots, node graphs, memory/grid diagrams, 2D shape canvas, and charts. |
+| [**GoZen Dev**](GozenDev/README.md) | `gozen_dev.gzmodule` | Data-driven code & diff animator, 2D function/vector/matrix plots, node graphs, memory/grid diagrams, 2D shape canvas, charts, and live `.gdshader` / GLSL clip shaders. |
 | [**GoZen Key**](GozenKey/README.md) | `gozen_key.gzmodule` | Self-contained CorridorKey 2.0 AI keying studio with rough frame hint painting, multi-frame sparse hints, single-frame preview, and RGBA cutout output. |
+| [**GoZen Theme**](GozenTheme/README.md) | `gozen_theme.gzmodule` | Interactive GoZen theme editor with starter presets, live preview, timeline clip colors, full inspector, and `.tres` / `.gzmodule` import & export. |
 
 ## Screenshots
 
@@ -33,7 +34,7 @@ A collection of custom modules for [GoZen](https://github.com/VoylinsGamedevJour
 
 ## Building from Source
 
-Pack all 4 modules into `build/`:
+Pack all 5 modules into `build/`:
 
 ```bash
 godot --headless --script export_all.gd
@@ -47,7 +48,7 @@ cd GozenDev && godot --headless --script export_module.gd
 
 ## Running Tests
 
-Run the full self-contained test suite against all 4 modules (packs modules, runs static checks, and tests every module inside GoZen using a temporary isolated config and project):
+Run the full self-contained test suite against all 5 modules (packs modules, runs static checks, and tests every module inside GoZen using a temporary isolated config and project):
 
 ```bash
 ./tests/run_tests.sh /path/to/gozen/src

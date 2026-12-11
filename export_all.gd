@@ -9,6 +9,7 @@ const MODULES : Array[Array] = [
 	["GozenAudio", "gozen_audio"],
 	["GozenDev", "gozen_dev"],
 	["GozenKey", "gozen_key"],
+	["GozenTheme", "gozen_theme"],
 ]
 
 
