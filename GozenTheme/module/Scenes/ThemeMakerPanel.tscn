@@ -1,0 +1,426 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://modules/gozen_theme/Scripts/ThemeMakerPanel.gd" id="1_panel"]
+
+[node name="ThemeMaker" type="PanelContainer"]
+clip_contents = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_panel")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="TopBar" type="BoxContainer" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+vertical = true
+
+[node name="IdentityRow" type="HBoxContainer" parent="Margin/VBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="LoadLabel" type="Label" parent="Margin/VBox/TopBar/IdentityRow"]
+layout_mode = 2
+theme_type_variation = &"info_label"
+text = "Theme:"
+
+[node name="InstalledOption" type="OptionButton" parent="Margin/VBox/TopBar/IdentityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Load an installed GoZen theme to edit"
+clip_text = true
+
+[node name="NameLabel" type="Label" parent="Margin/VBox/TopBar/IdentityRow"]
+layout_mode = 2
+theme_type_variation = &"info_label"
+text = "Name:"
+
+[node name="ThemeNameEdit" type="LineEdit" parent="Margin/VBox/TopBar/IdentityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Theme name..."
+
+[node name="ActionsRow" type="HBoxContainer" parent="Margin/VBox/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="FileMenuBtn" type="MenuButton" parent="Margin/VBox/TopBar/ActionsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "New, import, export, revert, or delete themes"
+text = "File"
+flat = false
+
+[node name="UndoBtn" type="Button" parent="Margin/VBox/TopBar/ActionsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+tooltip_text = "Undo theme edit (Ctrl+Z)"
+text = "Undo"
+
+[node name="RedoBtn" type="Button" parent="Margin/VBox/TopBar/ActionsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+tooltip_text = "Redo theme edit (Ctrl+Shift+Z / Ctrl+Y)"
+text = "Redo"
+
+[node name="LivePreviewCheck" type="CheckBox" parent="Margin/VBox/TopBar/ActionsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+tooltip_text = "Preview changes live on GoZen as you edit"
+text = "Live"
+
+[node name="SaveApplyBtn" type="Button" parent="Margin/VBox/TopBar/ActionsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"main_button"
+tooltip_text = "Save to GoZen's themes folder and apply immediately"
+text = "Save"
+
+[node name="CloseBtn" type="Button" parent="Margin/VBox/TopBar/ActionsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Close Theme Maker and return to video preview"
+text = "Close"
+
+[node name="Tabs" type="TabContainer" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="Palette" type="MarginContainer" parent="Margin/VBox/Tabs"]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+metadata/_tab_index = 0
+
+[node name="PaletteSplit" type="HBoxContainer" parent="Margin/VBox/Tabs/Palette"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="ColorsCol" type="ScrollContainer" parent="Margin/VBox/Tabs/Palette/PaletteSplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.7
+horizontal_scroll_mode = 0
+
+[node name="ColorsVBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Palette/PaletteSplit/ColorsCol"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="CoreHeader" type="Label" parent="Margin/VBox/Tabs/Palette/PaletteSplit/ColorsCol/ColorsVBox"]
+layout_mode = 2
+theme_type_variation = &"title_label"
+text = "Core Colors"
+
+[node name="PaletteColorsGrid" type="GridContainer" parent="Margin/VBox/Tabs/Palette/PaletteSplit/ColorsCol/ColorsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
+columns = 3
+
+[node name="PalSep" type="VSeparator" parent="Margin/VBox/Tabs/Palette/PaletteSplit"]
+layout_mode = 2
+
+[node name="RightCol" type="ScrollContainer" parent="Margin/VBox/Tabs/Palette/PaletteSplit"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 0
+
+[node name="RightVBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="PresetHeader" type="Label" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox"]
+layout_mode = 2
+theme_type_variation = &"title_label"
+text = "Starter Preset"
+
+[node name="PresetOption" type="OptionButton" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+tooltip_text = "Pick a starter palette to apply immediately"
+clip_text = true
+
+[node name="ShapeSep" type="HSeparator" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox"]
+layout_mode = 2
+
+[node name="ShapeHeader" type="Label" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox"]
+layout_mode = 2
+theme_type_variation = &"title_label"
+text = "Shape & Typography"
+
+[node name="RadiusRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RadiusLabel" type="Label" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox/RadiusRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Corner Radius"
+
+[node name="RadiusSpin" type="SpinBox" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox/RadiusRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(74, 0)
+layout_mode = 2
+max_value = 14.0
+value = 7.0
+suffix = "px"
+
+[node name="FontRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FontLabel" type="Label" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox/FontRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Base Font Size"
+
+[node name="FontSizeSpin" type="SpinBox" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox/FontRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(74, 0)
+layout_mode = 2
+min_value = 10.0
+max_value = 22.0
+value = 14.0
+suffix = "px"
+
+[node name="MarginRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MarginLabel" type="Label" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox/MarginRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Panel Padding"
+
+[node name="MarginSpin" type="SpinBox" parent="Margin/VBox/Tabs/Palette/PaletteSplit/RightCol/RightVBox/MarginRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(74, 0)
+layout_mode = 2
+max_value = 16.0
+value = 7.0
+suffix = "px"
+
+[node name="Timeline" type="MarginContainer" parent="Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+metadata/_tab_index = 1
+
+[node name="TimelineSplit" type="HBoxContainer" parent="Margin/VBox/Tabs/Timeline"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="ClipsCol" type="ScrollContainer" parent="Margin/VBox/Tabs/Timeline/TimelineSplit"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 0
+
+[node name="ClipsVBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ClipsHeader" type="Label" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol/ClipsVBox"]
+layout_mode = 2
+theme_type_variation = &"title_label"
+text = "Clip Colors"
+
+[node name="ClipColorsGrid" type="GridContainer" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol/ClipsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="ClipSep" type="HSeparator" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol/ClipsVBox"]
+layout_mode = 2
+
+[node name="ClipExtraRow" type="HFlowContainer" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol/ClipsVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+
+[node name="ClipBorderGroup" type="HBoxContainer" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol/ClipsVBox/ClipExtraRow"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="ClipBorderPicker" type="ColorPickerButton" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol/ClipsVBox/ClipExtraRow/ClipBorderGroup"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+
+[node name="ClipBorderLabel" type="Label" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol/ClipsVBox/ClipExtraRow/ClipBorderGroup"]
+layout_mode = 2
+text = "Selected Clip Border"
+
+[node name="ClipRadiusGroup" type="HBoxContainer" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol/ClipsVBox/ClipExtraRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ClipRadiusLabel" type="Label" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol/ClipsVBox/ClipExtraRow/ClipRadiusGroup"]
+layout_mode = 2
+text = "Clip Radius:"
+
+[node name="ClipRadiusSpin" type="SpinBox" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ClipsCol/ClipsVBox/ClipExtraRow/ClipRadiusGroup"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 0)
+layout_mode = 2
+max_value = 12.0
+value = 0.0
+suffix = "px"
+
+[node name="TimeSep" type="VSeparator" parent="Margin/VBox/Tabs/Timeline/TimelineSplit"]
+layout_mode = 2
+
+[node name="ElementsCol" type="ScrollContainer" parent="Margin/VBox/Tabs/Timeline/TimelineSplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.65
+horizontal_scroll_mode = 0
+
+[node name="TimelineSectionsBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Timeline/TimelineSplit/ElementsCol"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Advanced" type="MarginContainer" parent="Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+metadata/_tab_index = 2
+
+[node name="AdvSplit" type="HBoxContainer" parent="Margin/VBox/Tabs/Advanced"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="AdvLeftCol" type="VBoxContainer" parent="Margin/VBox/Tabs/Advanced/AdvSplit"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.55
+theme_override_constants/separation = 5
+
+[node name="AdvSearchEdit" type="LineEdit" parent="Margin/VBox/Tabs/Advanced/AdvSplit/AdvLeftCol"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Search types or properties..."
+clear_button_enabled = true
+
+[node name="CategoryOption" type="OptionButton" parent="Margin/VBox/Tabs/Advanced/AdvSplit/AdvLeftCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+tooltip_text = "UI category"
+clip_text = true
+
+[node name="TypeList" type="ItemList" parent="Margin/VBox/Tabs/Advanced/AdvSplit/AdvLeftCol"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+allow_reselect = true
+
+[node name="AdvSep" type="VSeparator" parent="Margin/VBox/Tabs/Advanced/AdvSplit"]
+layout_mode = 2
+
+[node name="AdvRightCol" type="VBoxContainer" parent="Margin/VBox/Tabs/Advanced/AdvSplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.45
+theme_override_constants/separation = 6
+
+[node name="AdvScroll" type="ScrollContainer" parent="Margin/VBox/Tabs/Advanced/AdvSplit/AdvRightCol"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="AdvPropsBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Advanced/AdvSplit/AdvRightCol/AdvScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="AdvAddRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Advanced/AdvSplit/AdvRightCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AddLabel" type="Label" parent="Margin/VBox/Tabs/Advanced/AdvSplit/AdvRightCol/AdvAddRow"]
+layout_mode = 2
+theme_type_variation = &"info_label"
+text = "Add:"
+
+[node name="AddKindOption" type="OptionButton" parent="Margin/VBox/Tabs/Advanced/AdvSplit/AdvRightCol/AdvAddRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AddPropOption" type="OptionButton" parent="Margin/VBox/Tabs/Advanced/AdvSplit/AdvRightCol/AdvAddRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Pick an available property for this control type"
+clip_text = true
+
+[node name="AddPropBtn" type="Button" parent="Margin/VBox/Tabs/Advanced/AdvSplit/AdvRightCol/AdvAddRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Add override to selected type"
+text = "Add"
+
+[node name="StatusLabel" type="Label" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"info_label"
+text = "Ready."
+clip_text = true
+text_overrun_behavior = 3

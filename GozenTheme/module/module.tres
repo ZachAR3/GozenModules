@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="GoZenModule" format=3]
+
+[ext_resource type="Script" uid="uid://dgyc50ducwiqn" path="res://scripts/classes/modules/gozen_module_panel.gd" id="1_panel"]
+[ext_resource type="Script" uid="uid://bupjtpen4yap5" path="res://scripts/classes/modules/gozen_module.gd" id="2_mod"]
+[ext_resource type="PackedScene" path="res://modules/gozen_theme/Scenes/ThemeMakerPanel.tscn" id="3_panel_scene"]
+[ext_resource type="Script" uid="uid://dhlfblonhwake" path="res://scripts/classes/modules/gozen_module_setting.gd" id="4_setting"]
+
+[sub_resource type="Resource" id="Resource_panel"]
+script = ExtResource("1_panel")
+scene = ExtResource("3_panel_scene")
+
+[sub_resource type="Resource" id="Resource_live_preview"]
+script = ExtResource("4_setting")
+id = "live_preview_default"
+name = "Live Preview by Default"
+description = "Preview theme changes live on GoZen's interface while editing."
+default_value = true
+
+[resource]
+script = ExtResource("2_mod")
+name = "GoZen Theme"
+description = "Create, import, edit, live-preview, and export custom GoZen themes (.tres and .gzmodule) inside the center viewport from Preferences > Theme maker."
+author = "Zach"
+version = "1.0"
+settings = Array[ExtResource("4_setting")]([SubResource("Resource_live_preview")])
+custom_panels = Array[ExtResource("1_panel")]([SubResource("Resource_panel")])
