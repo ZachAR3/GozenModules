@@ -26,6 +26,9 @@ A collection of custom modules for [GoZen](https://github.com/VoylinsGamedevJour
 ### GoZen Key
 ![GoZen Key Panel](GozenKey/screenshots/corridorkey_panel.png)
 
+### GoZen Theme
+![GoZen Theme Maker](GozenTheme/screenshots/theme_maker_panel.png)
+
 ## Installation
 
 1. Download the `.gzmodule` file(s) you want from the [latest release](https://github.com/ZachAR3/GozenModules/releases/latest).

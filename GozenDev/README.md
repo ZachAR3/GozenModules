@@ -48,6 +48,9 @@ Create animated code blocks, before/after code diffs, 2D function & vector/matri
 ### Custom 2D Shape & Vector Canvas
 ![2D Shape Canvas](screenshots/overlays_canvas_panel.png)
 
+### Live Shader Editor (.gdshader / GLSL)
+![Shaders Tab](screenshots/shaders_panel.png)
+
 ## Installation
 
 1. Download `gozen_dev.gzmodule` from Releases (or build it below).
