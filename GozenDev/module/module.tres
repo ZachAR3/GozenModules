@@ -40,7 +40,7 @@ default_value = 5.0
 [resource]
 script = ExtResource("2_mod")
 name = "GoZen Dev"
-description = "Game dev, programming, CS, and math visualizers for GoZen: animated code & diffs, 2D function/vector plots, sorting & pathfinding algorithms, and game dev HUD overlays."
+description = "Game dev, programming, CS, and math visualizers plus a live .gdshader / GLSL compute shader editor for GoZen: animated code & diffs, 2D function/vector plots, node graphs, memory diagrams, overlays, and custom clip shaders."
 author = "Zach"
 version = "1.0"
 settings = Array[ExtResource("4_setting")]([SubResource("Resource_auto_dock"), SubResource("Resource_default_theme"), SubResource("Resource_default_duration")])

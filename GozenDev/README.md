@@ -2,7 +2,7 @@
 
 A flexible, data-driven Game Dev, Programming, CS, and Math visualizer module for [GoZen](https://github.com/VoylinsGamedevJourney/gozen).
 
-Create animated code blocks, before/after code diffs, 2D function & vector/matrix plots, custom node graphs, step-by-step memory/data-structure diagrams, custom 2D vector canvases, and charts directly on GoZen's timeline, completely offline with zero external dependencies.
+Create animated code blocks, before/after code diffs, 2D function & vector/matrix plots, custom node graphs, step-by-step memory/data-structure diagrams, custom 2D vector canvases, charts, and live custom `.gdshader` / GLSL compute shader effects directly on GoZen's timeline, completely offline with zero external dependencies.
 
 ![Code & Diff](screenshots/code_diff_panel.png)
 
@@ -24,9 +24,14 @@ Create animated code blocks, before/after code diffs, 2D function & vector/matri
   - **Keycap / Shortcut Callouts** with animated 3D press-down (set `Background Opacity` to `0` in Effects for transparent footage overlays).
   - **2D Shape & Vector Canvas**: place and animate any custom `rect`, `circle`, `arrow`, `line`, or `label` on a 12×7 grid using `kind Name | start_coords -> end_coords | color` (supports theme colors or `#hex`).
   - **Data Chart**: **Horizontal Bars**, **Vertical Bars**, or **Line / Trend Chart** from any `Label : Value` rows and custom unit.
+- **Shaders (Live `.gdshader` & GLSL Compute)**
+  - Write Godot `canvas_item` `.gdshader` or raw GoZen GLSL compute shaders with syntax highlighting and 7 starter presets (**CRT Scanlines**, **Chromatic Glitch**, **Pixelate & Posterize**, **Color Tint & Grade**, **Vignette Pulse**, plus blank templates).
+  - Automatic uniform extraction into keyframeable GoZen **Effects** parameters (`float`, `int`, `bool`, `vec2`, `ivec2`, `vec3`, `vec4`, `source_color`, `hint_range`).
+  - Attach multiple shaders to any visual clip, drag to reorder, hot-reload on **Recompile** without losing keyframes, toggle **Orig** to sample the un-processed clip, and enable **Watch** for automatic reload on disk changes.
+  - Import and export `.gdshader` / `.glsl` source files or pack compiled shaders into standalone, shareable `.gzmodule` effect modules.
 - **Native GoZen Integration**
   - Auto-docks as the **DevSuite** tab next to **EffectsPanel** on startup.
-  - Native `Type.SCENE` clips with keyframeable **Scene Parameters** (`Manual Progress`, `Progress`, `Background Opacity`, `Content Zoom`, `Focus Line`), full Transform/Effects/Transitions support, and project-linked persistence.
+  - Native `Type.SCENE` clips with keyframeable **Scene Parameters** (`Manual Progress`, `Progress`, `Background Opacity`, `Content Zoom`, `Focus Line`), full Transform/Effects/Transitions support, and project-local `.gozen_dev.json` persistence next to your project file.
   - 5 built-in color themes: **VS Code Dark+ (Recommended)**, **Catppuccin Mocha**, **Dracula**, **Monokai**, and **Solarized Light**.
 
 ## Screenshots
@@ -56,6 +61,7 @@ Create animated code blocks, before/after code diffs, 2D function & vector/matri
 3. Click **+ Add to Timeline** to insert an animated clip at the playhead.
 4. Select any GoZen Dev clip on the timeline to edit it live and click **Update Selected** to apply changes.
 5. Open **EffectsPanel** on a selected clip to keyframe `Progress`, `Background Opacity`, `Content Zoom`, or `Focus Line`.
+6. Switch to the **Shaders** tab with any visual clip selected to apply, recompile, stack, watch, or export custom `.gdshader` / GLSL compute effects.
 
 ## Building from Source
 

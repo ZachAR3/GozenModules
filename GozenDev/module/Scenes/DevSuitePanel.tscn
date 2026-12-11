@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://modules/gozen_dev/Scripts/DevSuitePanel.gd" id="1_script"]
 
 [node name="DevSuite" type="PanelContainer"]
+clip_contents = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -23,6 +24,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="TopBar" type="HBoxContainer" parent="Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
@@ -47,6 +49,7 @@ tooltip_text = "Create a new animated GoZen Dev clip at the current playhead."
 text = "+ Add to Timeline"
 
 [node name="GlobalRow" type="HBoxContainer" parent="Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
@@ -58,6 +61,7 @@ text = "Theme"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 
 [node name="DurLabel" type="Label" parent="Margin/VBox/GlobalRow"]
 layout_mode = 2
@@ -84,6 +88,7 @@ horizontal_scroll_mode = 0
 [node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Code & Diff"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 6
 
 [node name="CodeModeRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Code & Diff/VBox"]
@@ -94,11 +99,13 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 
 [node name="CodeLangOption" type="OptionButton" parent="Margin/VBox/Tabs/Code & Diff/VBox/CodeModeRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 
 [node name="CodeHint" type="Label" parent="Margin/VBox/Tabs/Code & Diff/VBox"]
 unique_name_in_owner = true
@@ -133,6 +140,7 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 
 [node name="CodeFocusEdit" type="LineEdit" parent="Margin/VBox/Tabs/Code & Diff/VBox/CodeOptsRow"]
 unique_name_in_owner = true
@@ -189,11 +197,13 @@ horizontal_scroll_mode = 0
 [node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Math & Vectors"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 6
 
 [node name="MathModeOption" type="OptionButton" parent="Margin/VBox/Tabs/Math & Vectors/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
+clip_text = true
 
 [node name="MathHint" type="Label" parent="Margin/VBox/Tabs/Math & Vectors/VBox"]
 unique_name_in_owner = true
@@ -209,6 +219,7 @@ text = "2D Function Plot"
 [node name="MathExprBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Math & Vectors/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 4
 
 [node name="Label" type="Label" parent="Margin/VBox/Tabs/Math & Vectors/VBox/MathExprBox"]
@@ -219,6 +230,7 @@ text = "Expressions (one per line, uses x and t)"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 90)
 layout_mode = 2
+size_flags_vertical = 3
 text = "sin(x * 1.5 + t * TAU)
 0.25 * x * x - 1.5"
 
@@ -268,6 +280,7 @@ prefix = "to "
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 4
 
 [node name="Label" type="Label" parent="Margin/VBox/Tabs/Math & Vectors/VBox/MathVecBox"]
@@ -278,6 +291,7 @@ text = "Vectors (Name = x, y)"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
+size_flags_vertical = 3
 text = "A = 3, 1
 B = 1, 2"
 
@@ -346,6 +360,7 @@ prefix = "d:"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 4
 
 [node name="MathSubtitleEdit" type="LineEdit" parent="Margin/VBox/Tabs/Math & Vectors/VBox/MathFormulaBox"]
@@ -357,6 +372,7 @@ text = "Kinematic & Lerp Identities"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
+size_flags_vertical = 3
 text = "v(t) = v0 + a * t
 lerp(a, b, t) = a + (b - a) * t
 |v| = sqrt(x^2 + y^2)"
@@ -369,11 +385,13 @@ horizontal_scroll_mode = 0
 [node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Diagrams"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 6
 
 [node name="AlgoModeOption" type="OptionButton" parent="Margin/VBox/Tabs/Diagrams/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
+clip_text = true
 
 [node name="AlgoHint" type="Label" parent="Margin/VBox/Tabs/Diagrams/VBox"]
 unique_name_in_owner = true
@@ -389,11 +407,13 @@ text = "Game Loop Pipeline"
 [node name="AlgoGraphBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Diagrams/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 4
 
 [node name="AlgoLayoutOption" type="OptionButton" parent="Margin/VBox/Tabs/Diagrams/VBox/AlgoGraphBox"]
 unique_name_in_owner = true
 layout_mode = 2
+clip_text = true
 
 [node name="AlgoActivePathEdit" type="LineEdit" parent="Margin/VBox/Tabs/Diagrams/VBox/AlgoGraphBox"]
 unique_name_in_owner = true
@@ -404,6 +424,7 @@ placeholder_text = "Optional active path (e.g. Input, Physics, Render)"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
+size_flags_vertical = 3
 text = "Input -> Physics : delta
 Physics -> Collision : AABB
 Collision -> Render : draw
@@ -413,16 +434,19 @@ Render -> Input : next frame"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 4
 
 [node name="AlgoStructStyleOption" type="OptionButton" parent="Margin/VBox/Tabs/Diagrams/VBox/AlgoStructBox"]
 unique_name_in_owner = true
 layout_mode = 2
+clip_text = true
 
 [node name="AlgoStructEdit" type="TextEdit" parent="Margin/VBox/Tabs/Diagrams/VBox/AlgoStructBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 130)
 layout_mode = 2
+size_flags_vertical = 3
 text = "[10, 24, 38, 52, 64] | hi=0,2 | Compare 10 & 38
 [10, 24, 38, 52, 64] | ptr=0:L,4:R | Narrow range
 [10, 24, 38, 52, 64] | ok=2 | Found 38 at [2]"
@@ -431,16 +455,19 @@ text = "[10, 24, 38, 52, 64] | hi=0,2 | Compare 10 & 38
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 4
 
 [node name="AlgoGridSolverOption" type="OptionButton" parent="Margin/VBox/Tabs/Diagrams/VBox/AlgoGridBox"]
 unique_name_in_owner = true
 layout_mode = 2
+clip_text = true
 
 [node name="AlgoGridEdit" type="CodeEdit" parent="Margin/VBox/Tabs/Diagrams/VBox/AlgoGridBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 145)
 layout_mode = 2
+size_flags_vertical = 3
 text = "..............
 ....#.........
 ....#....#....
@@ -458,11 +485,13 @@ horizontal_scroll_mode = 0
 [node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Overlays"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 6
 
 [node name="GameModeOption" type="OptionButton" parent="Margin/VBox/Tabs/Overlays/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
+clip_text = true
 
 [node name="GameHint" type="Label" parent="Margin/VBox/Tabs/Overlays/VBox"]
 unique_name_in_owner = true
@@ -496,6 +525,7 @@ placeholder_text = "Optional caption below keys"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 4
 
 [node name="GameGridCheck" type="CheckBox" parent="Margin/VBox/Tabs/Overlays/VBox/GameCanvasBox"]
@@ -508,6 +538,7 @@ text = "Show coordinate grid (12 x 7)"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
+size_flags_vertical = 3
 text = "rect Player | 1.5, 2.5, 1.8, 2.2 -> 5.8, 2.5, 1.8, 2.2 | accent
 rect Wall | 8.0, 1.2, 1.6, 4.6 | muted
 arrow Ray | 2.4, 3.6, 8.0, 3.6 -> 6.7, 3.6, 8.0, 3.6 | accent4
@@ -518,11 +549,13 @@ arrow Normal | 8.0, 3.6, 6.8, 3.6 | accent3"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 4
 
 [node name="GameChartTypeOption" type="OptionButton" parent="Margin/VBox/Tabs/Overlays/VBox/GameBenchBox"]
 unique_name_in_owner = true
 layout_mode = 2
+clip_text = true
 
 [node name="GameUnitEdit" type="LineEdit" parent="Margin/VBox/Tabs/Overlays/VBox/GameBenchBox"]
 unique_name_in_owner = true
@@ -534,6 +567,125 @@ placeholder_text = "Unit (e.g. FPS, ms, MB)"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 105)
 layout_mode = 2
+size_flags_vertical = 3
 text = "Naive Loop : 42
 Spatial Hash : 118
 Quadtree + MultiMesh : 240"
+
+[node name="Shaders" type="VBoxContainer" parent="Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShaderTargetLabel" type="Label" parent="Margin/VBox/Tabs/Shaders"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"info_label"
+text = "Select a visual clip on the timeline to apply a shader."
+text_overrun_behavior = 3
+
+[node name="ShaderMetaRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Shaders"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShaderNameEdit" type="LineEdit" parent="Margin/VBox/Tabs/Shaders/ShaderMetaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CRT Scanlines"
+placeholder_text = "Shader effect name..."
+
+[node name="PassesLabel" type="Label" parent="Margin/VBox/Tabs/Shaders/ShaderMetaRow"]
+layout_mode = 2
+theme_type_variation = &"info_label"
+text = "Passes"
+
+[node name="ShaderPassesSpin" type="SpinBox" parent="Margin/VBox/Tabs/Shaders/ShaderMetaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 1.0
+max_value = 4.0
+value = 1.0
+tooltip_text = "Number of compute passes (1 for standard shaders)"
+
+[node name="ShaderFileRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Shaders"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShaderPresetOption" type="OptionButton" parent="Margin/VBox/Tabs/Shaders/ShaderFileRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+tooltip_text = "Load a starter .gdshader or GoZen .glsl compute preset"
+
+[node name="ShaderImportBtn" type="Button" parent="Margin/VBox/Tabs/Shaders/ShaderFileRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Import a .gdshader, .glsl, or shader .gzmodule pack"
+text = "Import"
+
+[node name="ShaderExportBtn" type="MenuButton" parent="Margin/VBox/Tabs/Shaders/ShaderFileRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Export shader source (.gdshader/.glsl) or an installable .gzmodule effect pack"
+text = "Export"
+flat = false
+
+[node name="ShaderBodyScroll" type="ScrollContainer" parent="Margin/VBox/Tabs/Shaders"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BodyVBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Shaders/ShaderBodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ClipShadersBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Shaders/ShaderBodyScroll/BodyVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="ShaderCodeEdit" type="CodeEdit" parent="Margin/VBox/Tabs/Shaders/ShaderBodyScroll/BodyVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+gutters_draw_line_numbers = true
+indent_automatic = true
+auto_brace_completion_enabled = true
+
+[node name="ShaderActionRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Shaders"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShaderApplyBtn" type="Button" parent="Margin/VBox/Tabs/Shaders/ShaderActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"main_button"
+tooltip_text = "Compile shader and apply or live-reload it on the selected clip"
+text = "+ Add to Clip"
+
+[node name="ShaderAddNewBtn" type="Button" parent="Margin/VBox/Tabs/Shaders/ShaderActionRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+tooltip_text = "Add the current code as an additional stacked shader on the selected clip"
+text = "+ Add New"
+
+[node name="ShaderWatchCheck" type="CheckBox" parent="Margin/VBox/Tabs/Shaders/ShaderActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+tooltip_text = "Auto-reload and recompile when the imported shader file changes on disk"
+text = "Watch"
+
+[node name="ShaderStatusLabel" type="Label" parent="Margin/VBox/Tabs/Shaders"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Write a Godot canvas_item .gdshader or GoZen GLSL compute shader. Uniforms auto-appear in Effects."
+autowrap_mode = 3
